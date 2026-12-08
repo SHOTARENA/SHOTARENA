@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Caliber Shooting Sports Academy – 3D Game</title>
+<title>Shooter Inn – 3D Game</title>
 <style>
 :root{--bg:#10141a;--fg:#fff;--ac:#f2c230}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none}
@@ -17,13 +17,44 @@ canvas{display:block}
 #intro h1{margin:0;font-size:26px;color:var(--ac)}#intro p{margin:0;max-width:420px;line-height:1.5}
 #go{margin-top:12px;padding:14px 34px;font-size:18px;font-weight:700;border:0;border-radius:30px;background:var(--ac);color:#111}
 .mbtn{padding:16px 22px;font-size:18px;font-weight:700;border:0;border-radius:14px;background:var(--ac);color:#111}#menu{display:none;position:fixed;inset:0;background:#000b;z-index:5;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:16px}#mt{margin:0;color:var(--ac);font-size:22px}#mx{background:none;border:1px solid #fff6;color:#fff;border-radius:20px;padding:8px 18px}#sight{width:min(78vw,420px);height:min(78vw,420px);right:auto;left:50%;top:46%;transform:translate(-50%,-50%)}#shotv{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);width:112px;height:112px;display:none;border-radius:8px;border:2px solid var(--ac);background:#fff}
+
+.scr{position:fixed;inset:0;z-index:20;display:none;overflow-y:auto;touch-action:pan-y;user-select:auto;background:radial-gradient(circle at 50% 0,#1d2350 0,#10141a 70%);padding:calc(env(safe-area-inset-top,0px) + 18px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.scr h1{margin:0;color:var(--ac);font-size:28px;letter-spacing:1px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.card{background:#ffffff12;border:1px solid #ffffff22;border-radius:16px;padding:14px}
+.card h3{margin:0 0 10px;font-size:17px;color:var(--ac)}
+#auth .wrap{max-width:360px;min-height:100%;justify-content:center;text-align:center}
+.inp{width:100%;box-sizing:border-box;padding:13px 14px;margin-bottom:10px;border-radius:12px;border:1px solid #ffffff44;background:#0008;color:#fff;font-size:16px;user-select:text}
+.big{width:100%;padding:14px;font-size:18px;font-weight:700;border:0;border-radius:14px;background:var(--ac);color:#111}
+.ghost{background:none;border:1px solid #fff6;color:#fff;border-radius:20px;padding:7px 14px;font-size:13px}
+.err{color:#ff8a80;min-height:20px;font-size:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.wp{display:flex;gap:10px}.wp button{flex:1;padding:16px 8px;border-radius:14px;border:2px solid #ffffff33;background:#ffffff10;color:#fff;font-size:17px;font-weight:700}
+.wp button.on{border-color:var(--ac);background:#f2c23026;color:var(--ac)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.cols{grid-template-columns:1fr}}
+.row{display:flex;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:10px;background:#0006;margin-bottom:6px;font-size:14px;align-items:center}
+.row.me{outline:1px solid var(--ac)}.row small{opacity:.7}.empty{opacity:.7;font-size:14px;padding:6px 2px}
+#certv{background:#000c;z-index:30}
+.cert{max-width:420px;margin:8vh auto 0;background:#fbf6e6;color:#3a2a10;border:6px double #b8860b;border-radius:10px;padding:26px 18px;text-align:center}
+.cert h2{margin:0 0 4px;font-size:22px;color:#1d2350}.cert .nm{font-size:26px;font-weight:800;margin:10px 0}
+#homeB{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 48px);display:none;z-index:6;padding:7px 14px;border-radius:20px;border:1px solid #fff6;background:#000a;color:#fff;font-size:14px}
 </style></head><body>
 <div id="hud"></div><div id="menu"><h2 id="mt"></h2><div id="mb" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"></div><button id="mx">बाहर निकलें</button></div><div id="msg"></div><canvas id="shotv" width="240" height="240"></canvas><canvas id="sight" width="440" height="440"></canvas>
 <div id="joy"><div id="knob"></div></div>
 <button class="b" id="aimB">🎯<br>AIM</button><button class="b" id="fireB">FIRE</button>
-<div id="intro"><h1>CALIBER SHOOTING<br>SPORTS ACADEMY</h1><p>10 मीटर एयर राइफल • एयर पिस्टल<br>अंडरग्राउंड अकेडमी – 14 लेन (लेन 1-2 EST)</p>
-<p style="font-size:13px;opacity:.8">चलना: WASD / जॉयस्टिक • कैमरा: स्क्रीन ड्रैग<br>खाली लेन (1, 5, 9, 12) के पास AIM (F) दबाएँ → पिस्टल/राइफ़ल और 40/60 शॉट मैच चुनें → साइट मिलाकर FIRE (Space)। ऑफ़िस में मेडल और सर्टिफिकेट देखें।</p>
-<button id="go">शुरू करें</button></div>
+<div id="intro"><h1>SHOOTER INN</h1><p>10 मीटर एयर राइफल • एयर पिस्टल<br>अंडरग्राउंड रेंज – 14 लेन (लेन 1-2 EST)</p>
+<p style="font-size:13px;opacity:.8">चलना: WASD / जॉयस्टिक • कैमरा: स्क्रीन ड्रैग<br>खाली लेन (1, 5, 9, 12) के पास AIM (F) दबाएँ → 40/60 शॉट मैच चुनें → साइट मिलाकर FIRE (Space)। ऑफ़िस में मेडल और सर्टिफिकेट देखें।</p>
+<button id="go">ऐप खोलें</button></div>
+<div id="auth" class="scr"><div class="wrap"><h1>SHOOTER INN</h1><p style="margin:0;opacity:.8">साइन इन करें</p>
+<div class="card"><input id="un" class="inp" placeholder="आपका नाम" autocomplete="username" maxlength="24"><input id="up" class="inp" type="password" inputmode="numeric" placeholder="पिन (कम से कम 4 अंक)" autocomplete="current-password" maxlength="12"><div id="ae" class="err"></div><button id="si" class="big">साइन इन</button><p style="font-size:12px;opacity:.7;margin:10px 0 0">नया खिलाड़ी? बस नाम और पिन डालें — खाता अपने-आप बन जाएगा।</p></div></div></div>
+<div id="home" class="scr"><div class="wrap">
+<div class="top"><div><h1>SHOOTER INN</h1><div id="hw" style="opacity:.85;margin-top:4px"></div></div><button id="lo" class="ghost">साइन आउट</button></div>
+<div class="card"><h3>आप क्या खेलना चाहते हैं?</h3><div class="wp"><button id="wpP" class="on">🔫 पिस्टल</button><button id="wpR">🎯 राइफ़ल</button></div><button id="play" class="big" style="margin-top:12px">▶ खेल शुरू करें</button></div>
+<div class="cols"><div class="card"><h3>🏅 सर्टिफिकेट</h3><div id="certs"></div></div><div class="card"><h3>🏆 रैंक</h3><div id="ranks"></div></div></div>
+</div></div>
+<div id="certv" class="scr"><div class="cert" id="certc"></div><div style="text-align:center;margin-top:16px"><button id="certx" class="ghost">बंद करें</button></div></div>
+<button id="homeB">🏠 होम</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const T=THREE,$=id=>document.getElementById(id);
@@ -47,13 +78,13 @@ box(29,3.4,.2,0xf2c230,0,1.7,-11);box(.2,3.4,19,0xf5f5f5,-14.5,1.7,-1.5);box(.2,
 box(13.5,3.4,.2,0xf5f5f5,-7.75,1.7,8);box(13.5,3.4,.2,0xf5f5f5,7.75,1.7,8);box(3,.8,.2,0xf5f5f5,0,3,8);
 const tube=new T.MeshBasicMaterial({color:0xffffff});
 for(let x=-12;x<=12;x+=4)for(let z=-8;z<=6;z+=4)box(2,.05,.2,tube,x,3.38,z);
-sign('CALIBER\nSHOOTING SPORTS ACADEMY',9,.9,'#1d2350','#fff',40,0,2.9,7.88,Math.PI);
+sign('SHOOTER INN',9,.9,'#1d2350','#fff',64,0,2.9,7.88,Math.PI);
 sign('FOCUS  •  DISCIPLINE  •  CONSISTENCY  •  CONFIDENCE',11,.4,'#fff','#222',26,0,3.1,-10.85);
 sign('FOCUS ON THE PROCESS, NOT THE RESULTS',8,.4,'#1d2350','#fff',26,-7,2.5,-10.88);
 // stairs + entrance (underground)
 const _x=0;
 const _y=0;
-sign('⬇ CALIBER ACADEMY\n(Underground)',3.4,.8,'#1d2350','#f2c230',32,0,2.2+1.2,13.38).visible=false;
+sign('⬇ SHOOTER INN\n(Underground)',3.4,.8,'#1d2350','#f2c230',32,0,2.2+1.2,13.38).visible=false;
 sign('Opening Hours\n8:00 AM – 9:00 PM',2,.6,'#f2c230','#111',24,0,3.2,13.38).visible=false;
 box(3,2.6,.1,0x20353a,0,1.3,7.95).visible=false;
 // ---- entrance from video: lobby, green stairwell, tiled courtyard
@@ -74,11 +105,11 @@ const tt=new T.CanvasTexture(tc);tt.wrapS=tt.wrapT=T.RepeatWrapping;tt.repeat.se
 box(18,.1,12,new T.MeshStandardMaterial({map:tt,roughness:.6}),0,3.07,25.7);
 [-7,7].forEach(x=>{box(.3,2.5,.3,0x6b4a2b,x,4.4,24);const f=new T.Mesh(new T.SphereGeometry(1.4,10,8),M(0x2f7a35));f.position.set(x,6.2,24);f.castShadow=true;sc.add(f)});
 box(18,1,.2,0xd8cbb5,0,3.6,31.7);box(.2,1,12,0xd8cbb5,-9,3.6,25.7);box(.2,1,12,0xd8cbb5,9,3.6,25.7);
-bn('CALIBER\nSHOOTING SPORTS ACADEMY\n10 MTR. AIR RIFLE • 10 MTR. AIR PISTOL',7,1.7,0,8.2,19.78,0,'#ffffff','#1d2350',44);
+bn('SHOOTER INN\n10 MTR. AIR RIFLE • 10 MTR. AIR PISTOL',7,1.7,0,8.2,19.78,0,'#ffffff','#1d2350',58);
 bn('Opening Hours\n8:00 AM\nto 9:00 PM\nTuesday to\nSunday Open',1.1,2.3,-2.5,4.5,19.78,0,'#1d2350','#f2c230',34);
-bn('CALIBER SHOOTING\nSPORTS ACADEMY\nOur Champion,\nOur Pride.....',1.7,2.3,-4.2,4.5,19.78,0,'#1d2350','#ffffff',36);
-bn('PANKAJ JAAT\nInternational\nPistol Shooter\n10 METER PISTOL\nProudly Trained at\nCaliber Shooting\nSports Academy',1.7,2.3,2.8,4.5,19.78,0,'#1d2350','#ffffff',34);
-bn('CALIBER SHOOTING\nSPORTS ACADEMY\nAIM HIGH •\nSHOOT SMART •\nACHIEVE GREATNESS',1.7,2.3,4.6,4.5,19.78,0,'#1d2350','#f2c230',34);
+bn('SHOOTER INN\nOur Champion,\nOur Pride.....',1.7,2.3,-4.2,4.5,19.78,0,'#1d2350','#ffffff',36);
+bn('SAHAJPREET\nSINGH\nShooter\n10 METER AIR PISTOL\nProudly Trained at\nSHOOTER INN',1.7,2.3,2.8,4.5,19.78,0,'#1d2350','#ffffff',34);
+bn('SHOOTER INN\nAIM HIGH •\nSHOOT SMART •\nACHIEVE GREATNESS',1.7,2.3,4.6,4.5,19.78,0,'#1d2350','#f2c230',34);
 box(1.8,.02,.8,0x2a2a2a,0,3.14,20.3);box(1.6,.02,.8,0x2a2a2a,0,3.14,19);box(1.6,.02,.8,0x2a2a2a,0,.01,13);
 {const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.strokeStyle='#d62d20';g.lineWidth=12;g.beginPath();g.moveTo(64,14);g.lineTo(64,114);g.moveTo(14,64);g.lineTo(114,64);g.moveTo(64,14);g.lineTo(104,14);g.moveTo(114,64);g.lineTo(114,104);g.moveTo(64,114);g.lineTo(24,114);g.moveTo(14,64);g.lineTo(14,24);g.stroke();
  const m=new T.Mesh(new T.PlaneGeometry(.8,.8),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true}));m.position.set(-1.39,3.5,16.9);m.rotation.y=Math.PI/2;sc.add(m)}
@@ -114,7 +145,7 @@ box(1.8,.08,.8,0x5b3d26,-12.3,.75,6.5);box(1.8,.7,.8,0x5b3d26,-12.3,.35,6.5);box
 const opl=new T.PointLight(0xfff1dc,.7,9);opl.position.set(-11.4,2.8,5.4);sc.add(opl);
 function wsign(t,w,h,fs,wl,u,y){const b=wl=='b';box(b?w+.06:.02,h+.06,b?.02:w+.06,0x4a3022,b?u:-14.4,y,b?7.9:u);
  const m=new T.Mesh(new T.PlaneGeometry(w,h),tex(t,w*400,h*400,'#fbf6e6','#3a2a10',fs));m.position.set(b?u:-14.38,y,b?7.88:u);m.rotation.y=b?Math.PI:Math.PI/2;sc.add(m)}
-const CT=['CERTIFICATE OF MERIT\nRajasthan State Shooting\nChampionship 2026\nGOLD MEDAL','CERTIFICATE\nInter University Shooting\nChampionship\nGOLD MEDAL','NATIONAL JUNIOR\nCHAMPIONSHIP\nTEAM SILVER\nMEDALIST','ASIAN SHOOTING\nCHAMPIONSHIP\nINDIAN TEAM\nSILVER MEDALIST','CERTIFICATE OF EXCELLENCE\nCaliber Shooting\nSports Academy','STATE CHAMPIONSHIP\n50 m Pistol Event\nGOLD MEDAL'];
+const CT=['CERTIFICATE OF MERIT\nRajasthan State Shooting\nChampionship 2026\nGOLD MEDAL','CERTIFICATE\nInter University Shooting\nChampionship\nGOLD MEDAL','NATIONAL JUNIOR\nCHAMPIONSHIP\nTEAM SILVER\nMEDALIST','ASIAN SHOOTING\nCHAMPIONSHIP\nINDIAN TEAM\nSILVER MEDALIST','CERTIFICATE OF EXCELLENCE\nShooter Inn','STATE CHAMPIONSHIP\n50 m Pistol Event\nGOLD MEDAL'];
 [-13.3,-12.1,-10.9,-9.7].forEach((x,k)=>wsign(CT[k],.95,.7,28,'b',x,1.75));wsign(CT[4],.95,.7,28,'l',3.5,1.75);wsign(CT[5],.95,.7,28,'l',7.2,1.75);
 box(.03,1.1,2.3,0x1d3a2b,-14.42,1.45,5.45);
 for(let r=0;r<3;r++)for(let c=0;c<6;c++){const g=new T.Group(),i=(r+c)%3;
@@ -189,7 +220,7 @@ function toggleAim(){if(!started)return;if(aim>=0){aim=-1;P.visible=true;cam.fov
  const l=nearLane();if(l<0){msg('खाली लेन (1, 5, 9, 12) के सामने जाइए');return}
  aim=l;P.visible=false;P.position.set(LX(l),0,.9);cam.fov=32;cam.updateProjectionMatrix();$('sight').style.display='block';$('fireB').style.display='block';shots=[];total=0;msg('')}
 function nearLane(){for(let i=0;i<14;i++)if(!occ[i]&&Math.abs(P.position.x-LX(i))<1&&P.position.z<2.8)return i;return -1}
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='KeyF')toggleAim();if(['Space','Enter'].includes(e.code)){e.preventDefault();fire()}});
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName=='INPUT')return;keys[e.code]=1;if(e.code=='KeyF')toggleAim();if(['Space','Enter'].includes(e.code)){e.preventDefault();fire()}});
 addEventListener('keyup',e=>keys[e.code]=0);
 $('aimB').onclick=toggleAim;$('fireB').onclick=fire;
 const touch='ontouchstart'in window;if(touch)$('joy').style.display='block';
@@ -201,7 +232,7 @@ function jm(e){const r=jr.getBoundingClientRect();let x=e.clientX-r.left-55,y=e.
 R.domElement.addEventListener('pointerdown',e=>{did=e.pointerId;dx0=e.clientX});
 addEventListener('pointermove',e=>{if(e.pointerId==did&&aim<0){cy-=(e.clientX-dx0)*.006;dx0=e.clientX}});
 addEventListener('pointerup',e=>{if(e.pointerId==did)did=null});
-$('go').onclick=()=>{ac().resume();$('intro').style.display='none';started=true;msg('सीढ़ियाँ उतरकर अकेडमी में जाइए ⬇')};
+$('go').onclick=()=>{try{ac().resume()}catch(e){}$('intro').style.display='none';showAuth()};
 // ---- shooting
 const sg=$('sight').getContext('2d');let ch={x:110,y:110};
 function fire(){if(aim<0)return;if(shots.length>=10){shots=[];total=0}
@@ -221,14 +252,14 @@ $('mx').onclick=leave;
 function toggleAim(){if(!started)return;if(aim>=0){leave();return}
  const l=nearLane();if(l<0){msg('खाली लेन (1, 5, 9, 12) के सामने जाइए');return}
  aim=l;P.visible=false;P.position.set(LX(l),0,.9);cam.fov=32;cam.updateProjectionMatrix();msg('');pick1()}
-function pick1(){st=0;$('sight').style.display=$('fireB').style.display='none';menu('लेन '+(aim+1)+': क्या खेलना है?',[['🔫 पिस्टल',()=>{wp='p';pick2()}],['🎯 राइफ़ल',()=>{wp='r';pick2()}]])}
-function pick2(){menu('कौन-सा मैच?',[['40 शॉट मैच',()=>go(40)],['60 शॉट मैच',()=>go(60)]])}
+function pick1(){st=0;$('sight').style.display=$('fireB').style.display='none';pick2()}
+function pick2(){menu('लेन '+(aim+1)+' • '+(wp=='p'?'🔫 पिस्टल':'🎯 राइफ़ल')+' — कौन-सा मैच?',[['40 शॉट मैच',()=>go(40)],['60 शॉट मैच',()=>go(60)]])}
 function go(n){MN=n;mc=0;mt=0;lastS='-';ser=[];ssum=0;shots=[];st=1;$('menu').style.display='none';$('sight').style.display=$('fireB').style.display='block';msg(wp=='p'?'पिस्टल: आगे की पोस्ट के ऊपर काले गोले का निचला किनारा रखिए, फिर FIRE':'राइफ़ल: काले गोले को आगे वाली रिंग के बीच लाइए, फिर FIRE')}
 function fire(){if(aim<0||st!=1)return;
  const d=Math.hypot(sx,sy);let s=Math.max(0,10.9-d/(wp=='p'?10.2:5.1));s=aim<2?Math.round(s*10)/10:Math.floor(s);
  shots.push({x:sx,y:sy});mc++;mt=Math.round((mt+s)*10)/10;ssum=Math.round((ssum+s)*10)/10;lastS=s;beep();
  if(mc%10==0){ser.push(ssum);msg('सीरीज़ '+ser.length+' पूरी: '+ssum);ssum=0;shots=[]}
- if(mc>=MN){st=2;$('sight').style.display=$('fireB').style.display='none';msg('');menu('मैच पूरा! कुल '+mt+' / '+(aim<2?(MN*10.9).toFixed(1):MN*10)+'  ('+ser.join(' + ')+')',[['फिर खेलें',pick1]])}}
+ if(mc>=MN){recordMatch();st=2;$('sight').style.display=$('fireB').style.display='none';msg('');menu('मैच पूरा! कुल '+mt+' / '+(aim<2?(MN*10.9).toFixed(1):MN*10)+'  ('+ser.join(' + ')+')',[['फिर खेलें',pick1],['🏠 होम पेज',goHome]])}}
 const hudT=()=>`<b>लेन ${aim+1}${aim<2?' • EST':''}</b> • ${wp=='p'?'पिस्टल':'राइफ़ल'} ${MN} शॉट • शॉट ${mc}/${MN} • अंतिम: ${lastS} • कुल: ${mt}`;
 function drawSight(t){if(st!=1)return;const p=wp=='p',a=(p?45:26)*(.65+.35*Math.sin(t*.8));
  sx=Math.sin(t*1.3)*a+Math.sin(t*2.9)*a*.35;sy=Math.cos(t*1.7)*a*.8+Math.sin(t*3.3)*a*.3;
@@ -258,7 +289,7 @@ function fire(){if(aim<0||st!=1)return;const p=wp=='p',k=SK,sp=p?8:2.5,d=Math.ma
  let s=Math.max(0,10.9-d/sp);s=aim<2?Math.round(s*10)/10:Math.floor(s);
  shots.push({x:sx/k,y:sy/k});mc++;mt=Math.round((mt+s)*10)/10;ssum=Math.round((ssum+s)*10)/10;lastS=s;beep();oy-=p?16:7;
  if(mc%10==0){ser.push(ssum);msg('सीरीज़ '+ser.length+' पूरी: '+ssum);ssum=0;shots=[]}
- if(mc>=MN){st=2;$('sight').style.display=$('fireB').style.display=$('shotv').style.display='none';msg('');menu('मैच पूरा! कुल '+mt+' / '+(aim<2?(MN*10.9).toFixed(1):MN*10)+'  ('+ser.join(' + ')+')',[['फिर खेलें',pick1]])}}
+ if(mc>=MN){recordMatch();st=2;$('sight').style.display=$('fireB').style.display=$('shotv').style.display='none';msg('');menu('मैच पूरा! कुल '+mt+' / '+(aim<2?(MN*10.9).toFixed(1):MN*10)+'  ('+ser.join(' + ')+')',[['फिर खेलें',pick1],['🏠 होम पेज',goHome]])}}
 function drawSight(t){$('shotv').style.display=st==1?'block':'none';if(st!=1)return;
  const dt=Math.min(.05,t-(drawSight.p||t));drawSight.p=t;
  if(keys.ArrowLeft)tox=cl(tox-dt*70);if(keys.ArrowRight)tox=cl(tox+dt*70);if(keys.ArrowUp)toy=cl(toy-dt*70);if(keys.ArrowDown)toy=cl(toy+dt*70);
@@ -323,8 +354,46 @@ function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1e3)
  if(started&&t>ns){ns=t+1+Math.random();const q=npcs[Math.floor(Math.random()*npcs.length)];q.rc=1;snd(q.position.x)}
  npcs.forEach(p=>{const r=Math.max(0,p.rc||0);p.rc=r-dt*6;p.aR.rotation.x=(p.rifle?-1.3:-1.5)+Math.sin(t*1.2+p.ph)*.02+r*.07;p.rotation.y=Math.PI+Math.sin(t*.8+p.ph)*.025;p.position.z=.95+r*.03;if(p.rifle)p.aL.rotation.x=-1+r*.05});
  coach.position.x=5+Math.sin(t*.25)*4;coach.rotation.y=Math.cos(t*.25)>0?Math.PI/2:-Math.PI/2;coach.lL.rotation.x=Math.sin(t*5)*.5;coach.lR.rotation.x=-Math.sin(t*5)*.5;
- $('hud').innerHTML=aim>=0&&st==1?hudT():aim>=0?`<b>लेन ${aim+1}${aim<2?' • EST':''}</b> • शॉट ${shots.length}/10 • आख़िरी: ${shots.length?shots[shots.length-1].s:'-'} • कुल: ${total}`:'<b>CALIBER Academy</b>';
+ $('hud').innerHTML=aim>=0&&st==1?hudT():aim>=0?`<b>लेन ${aim+1}${aim<2?' • EST':''}</b> • शॉट ${shots.length}/10 • आख़िरी: ${shots.length?shots[shots.length-1].s:'-'} • कुल: ${total}`:'<b>SHOOTER INN</b>';
  R.render(sc,cam)}
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+
+// ---- sign-in, home page, certificates & rank (data saved on this device)
+let ME=null,MEM={};
+const store={get(k){try{const v=localStorage.getItem(k);return v==null?MEM[k]:v}catch(e){return MEM[k]}},set(k,v){MEM[k]=v;try{localStorage.setItem(k,v)}catch(e){}}};
+const users=()=>{try{return JSON.parse(store.get('si_users')||'{}')}catch(e){return{}}};
+const saveUsers=u=>store.set('si_users',JSON.stringify(u));
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function show(id){['auth','home','certv'].forEach(k=>{if(k!=id&&!(id=='certv'&&k=='home'))$(k).style.display='none'});$(id).style.display='block'}
+function showAuth(){ME=null;$('homeB').style.display='none';$('un').value=store.get('si_last')||'';$('up').value='';$('ae').textContent='';show('auth')}
+function signIn(){const n=$('un').value.trim().replace(/\s+/g,' '),p=$('up').value.trim();
+ if(n.length<2){$('ae').textContent='कृपया अपना नाम लिखें';return}
+ if(!/^\d{4,12}$/.test(p)){$('ae').textContent='पिन में कम से कम 4 अंक (सिर्फ़ नंबर) होने चाहिए';return}
+ const U=users(),k=n.toLowerCase();
+ if(U[k]){if(U[k].pin!==p){$('ae').textContent='पिन गलत है';return}}else{U[k]={name:n,pin:p,matches:[]};saveUsers(U)}
+ ME=k;store.set('si_last',U[k].name);goHome()}
+$('si').onclick=signIn;$('up').addEventListener('keydown',e=>{if(e.key=='Enter')signIn()});$('un').addEventListener('keydown',e=>{if(e.key=='Enter')$('up').focus()});
+$('lo').onclick=showAuth;
+function setWp(w){wp=w;$('wpP').classList.toggle('on',w=='p');$('wpR').classList.toggle('on',w=='r')}
+$('wpP').onclick=()=>setWp('p');$('wpR').onclick=()=>setWp('r');
+function goHome(){if(!ME){showAuth();return}
+ if(started||aim>=0)leave();started=false;$('homeB').style.display='none';
+ const U=users()[ME];$('hw').textContent='नमस्ते, '+U.name+' 👋';setWp(wp);renderHome();show('home')}
+$('play').onclick=()=>{$('home').style.display='none';started=true;$('homeB').style.display='block';msg('सीढ़ियाँ उतरकर रेंज में जाइए ⬇')};
+$('homeB').onclick=goHome;
+function grade(p){return p>=90?['🥇','GOLD','गोल्ड']:p>=80?['🥈','SILVER','सिल्वर']:p>=70?['🥉','BRONZE','ब्रॉन्ज़']:['🎖️','PARTICIPATION','भागीदारी']}
+function recordMatch(){if(!ME)return;const U=users(),u=U[ME];if(!u)return;const max=aim<2?MN*10.9:MN*10,pct=Math.round(mt/max*1000)/10;
+ u.matches.push({d:Date.now(),w:wp,n:MN,s:mt,max:Math.round(max*10)/10,p:pct,est:aim<2});saveUsers(U)}
+const fd=t=>new Date(t).toLocaleDateString('hi-IN',{day:'numeric',month:'short',year:'numeric'});
+function renderHome(){const U=users(),u=U[ME];
+ const ms=u.matches.map((m,i)=>({...m,i})).reverse();
+ $('certs').innerHTML=ms.length?ms.slice(0,15).map(m=>{const g=grade(m.p);return `<div class="row" data-i="${m.i}" style="cursor:pointer"><span>${g[0]} ${g[2]}<br><small>${m.w=='p'?'पिस्टल':'राइफ़ल'} • ${m.n} शॉट • ${fd(m.d)}</small></span><b>${m.s}</b></div>`}).join(''):'<div class="empty">अभी कोई सर्टिफिकेट नहीं। कोई मैच पूरा करके पहला सर्टिफिकेट पाइए!</div>';
+ $('certs').querySelectorAll('[data-i]').forEach(r=>r.onclick=()=>showCert(+r.dataset.i));
+ const all=Object.values(U).map(x=>({name:x.name,best:x.matches.reduce((a,m)=>Math.max(a,m.p),0),n:x.matches.length})).filter(x=>x.n).sort((a,b)=>b.best-a.best);
+ const mine=all.findIndex(x=>x.name==u.name);
+ $('ranks').innerHTML=all.length?(mine>=0?`<div style="margin-bottom:8px">आपकी रैंक: <b style="color:var(--ac)">#${mine+1}</b></div>`:'')+all.slice(0,10).map((x,i)=>`<div class="row${x.name==u.name?' me':''}"><span>${i<3?['🥇','🥈','🥉'][i]:'#'+(i+1)} ${esc(x.name)}</span><b>${x.best}%</b></div>`).join(''):'<div class="empty">अभी कोई रैंक नहीं। मैच खेलिए और लीडरबोर्ड में जगह बनाइए!</div>'}
+function showCert(i){const u=users()[ME],m=u.matches[i];if(!m)return;const g=grade(m.p);
+ $('certc').innerHTML=`<div style="font-size:44px">${g[0]}</div><h2>CERTIFICATE</h2><div style="letter-spacing:2px;font-size:13px">SHOOTER INN</div><div style="margin-top:14px">यह सर्टिफिकेट प्रदान किया जाता है</div><div class="nm">${esc(u.name)}</div><div>${m.w=='p'?'10 मीटर एयर पिस्टल':'10 मीटर एयर राइफ़ल'} • ${m.n} शॉट मैच</div><div style="font-size:22px;font-weight:800;margin:10px 0">${m.s} / ${m.max} (${m.p}%)</div><div><b>${g[1]}</b></div><div style="margin-top:10px;font-size:13px">${fd(m.d)}</div>`;$('certv').style.display='block'}
+$('certx').onclick=()=>{$('certv').style.display='none'};
 cam.position.set(0,5.2,31);cam.lookAt(0,4,22);requestAnimationFrame(loop);
 </script></body></html>
