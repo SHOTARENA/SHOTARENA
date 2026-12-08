@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Caliber Shooting Sports Academy – 3D Game</title>
+<style>
+:root{--bg:#10141a;--fg:#fff;--ac:#f2c230}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none}
+canvas{display:block}
+#hud{position:fixed;left:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 0;font-size:14px;text-shadow:0 1px 3px #000;pointer-events:none}
+#msg{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);text-align:center;font-weight:600;text-shadow:0 1px 4px #000;pointer-events:none}
+#joy{position:fixed;left:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);width:110px;height:110px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff55;display:none}
+#knob{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:#ffffffaa}
+.b{position:fixed;right:18px;border:0;border-radius:50%;width:76px;height:76px;font-weight:700;font-size:15px;background:var(--ac);color:#111}
+#aimB{bottom:calc(env(safe-area-inset-bottom,0px) + 112px)}#fireB{bottom:calc(env(safe-area-inset-bottom,0px) + 24px);background:#e5392f;color:#fff;display:none}
+#sight{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);display:none;border-radius:50%;border:3px solid var(--ac);background:#fff}
+#intro{position:fixed;inset:0;background:#10141aee;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:10px}
+#intro h1{margin:0;font-size:26px;color:var(--ac)}#intro p{margin:0;max-width:420px;line-height:1.5}
+#go{margin-top:12px;padding:14px 34px;font-size:18px;font-weight:700;border:0;border-radius:30px;background:var(--ac);color:#111}
+.mbtn{padding:16px 22px;font-size:18px;font-weight:700;border:0;border-radius:14px;background:var(--ac);color:#111}#menu{display:none;position:fixed;inset:0;background:#000b;z-index:5;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:16px}#mt{margin:0;color:var(--ac);font-size:22px}#mx{background:none;border:1px solid #fff6;color:#fff;border-radius:20px;padding:8px 18px}#sight{width:min(78vw,420px);height:min(78vw,420px);right:auto;left:50%;top:46%;transform:translate(-50%,-50%)}#shotv{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);width:112px;height:112px;display:none;border-radius:8px;border:2px solid var(--ac);background:#fff}
+</style></head><body>
+<div id="hud"></div><div id="menu"><h2 id="mt"></h2><div id="mb" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"></div><button id="mx">बाहर निकलें</button></div><div id="msg"></div><canvas id="shotv" width="240" height="240"></canvas><canvas id="sight" width="440" height="440"></canvas>
+<div id="joy"><div id="knob"></div></div>
+<button class="b" id="aimB">🎯<br>AIM</button><button class="b" id="fireB">FIRE</button>
+<div id="intro"><h1>CALIBER SHOOTING<br>SPORTS ACADEMY</h1><p>10 मीटर एयर राइफल • एयर पिस्टल<br>अंडरग्राउंड अकेडमी – 14 लेन (लेन 1-2 EST)</p>
+<p style="font-size:13px;opacity:.8">चलना: WASD / जॉयस्टिक • कैमरा: स्क्रीन ड्रैग<br>खाली लेन (1, 5, 9, 12) के पास AIM (F) दबाएँ → पिस्टल/राइफ़ल और 40/60 शॉट मैच चुनें → साइट मिलाकर FIRE (Space)। ऑफ़िस में मेडल और सर्टिफिकेट देखें।</p>
+<button id="go">शुरू करें</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,$=id=>document.getElementById(id);
+const sc=new T.Scene();sc.background=new T.Color(0x9fcdf0);
+const cam=new T.PerspectiveCamera(65,innerWidth/innerHeight,.1,80);
+const R=new T.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.95;
+const CT0=T.CanvasTexture;T.CanvasTexture=function(c){const t=new CT0(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t};
+sc.fog=new T.Fog(0xa8c8e6,45,95);sc.add(new T.HemisphereLight(0xffffff,0x8a7766,.55));
+const dl=new T.DirectionalLight(0xfff4e0,.9);dl.position.set(4,3.2,5);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);const sh=dl.shadow.camera;sh.left=-16;sh.right=16;sh.top=12;sh.bottom=-12;sh.far=30;dl.shadow.bias=-.0006;sc.add(dl);
+[-9,0,9].forEach(x=>{const pl=new T.PointLight(0xfff1dc,.45,16);pl.position.set(x,3.1,-2);sc.add(pl)});
+const M=c=>new T.MeshStandardMaterial({color:c,roughness:.8,metalness:0});
+function box(w,h,d,c,x,y,z,p=sc){const m=new T.Mesh(new T.BoxGeometry(w,h,d),c.isMaterial?c:M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+function tex(t,w,h,bg,fg,fs){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font='bold '+fs+'px sans-serif';g.textAlign='center';g.textBaseline='middle';const L=t.split('\n');L.forEach((l,i)=>g.fillText(l,w/2,h/2+(i-(L.length-1)/2)*fs*1.15));return new T.MeshBasicMaterial({map:new T.CanvasTexture(c)})}
+function sign(t,w,h,bg,fg,fs,x,y,z,ry=0){const m=new T.Mesh(new T.PlaneGeometry(w,h),tex(t,w*100,h*100,bg,fg,fs));m.position.set(x,y,z);m.rotation.y=ry;sc.add(m);return m}
+function lab(t,p,y){const s=new T.Sprite(new T.SpriteMaterial({map:tex(t,256,64,'#000a','#fff',30).map,depthTest:false}));s.scale.set(1.3,.33,1);s.position.y=y;p.add(s)}
+// ---- room (z: -11 back wall ... 8 entrance wall)
+const wc=document.createElement('canvas');wc.width=wc.height=256;{const g=wc.getContext('2d');for(let i=0;i<8;i++){g.fillStyle=`hsl(26,${35+Math.random()*10}%,${38+Math.random()*10}%)`;g.fillRect(0,i*32,256,32);g.fillStyle='#0005';g.fillRect(0,i*32,256,2);for(let k=0;k<3;k++)g.fillRect(Math.random()*256,i*32,2,32)}}
+const wt=new T.CanvasTexture(wc);wt.wrapS=wt.wrapT=T.RepeatWrapping;wt.repeat.set(6,5);
+box(29,.1,19,new T.MeshStandardMaterial({map:wt,roughness:.3,metalness:.05}),0,-.05,-1.5);box(29,.1,19,0xf4f4f4,0,3.45,-1.5);
+box(29,3.4,.2,0xf2c230,0,1.7,-11);box(.2,3.4,19,0xf5f5f5,-14.5,1.7,-1.5);box(.2,3.4,19,0xf5f5f5,14.5,1.7,-1.5);
+box(13.5,3.4,.2,0xf5f5f5,-7.75,1.7,8);box(13.5,3.4,.2,0xf5f5f5,7.75,1.7,8);box(3,.8,.2,0xf5f5f5,0,3,8);
+const tube=new T.MeshBasicMaterial({color:0xffffff});
+for(let x=-12;x<=12;x+=4)for(let z=-8;z<=6;z+=4)box(2,.05,.2,tube,x,3.38,z);
+sign('CALIBER\nSHOOTING SPORTS ACADEMY',9,.9,'#1d2350','#fff',40,0,2.9,7.88,Math.PI);
+sign('FOCUS  •  DISCIPLINE  •  CONSISTENCY  •  CONFIDENCE',11,.4,'#fff','#222',26,0,3.1,-10.85);
+sign('FOCUS ON THE PROCESS, NOT THE RESULTS',8,.4,'#1d2350','#fff',26,-7,2.5,-10.88);
+// stairs + entrance (underground)
+const _x=0;
+const _y=0;
+sign('⬇ CALIBER ACADEMY\n(Underground)',3.4,.8,'#1d2350','#f2c230',32,0,2.2+1.2,13.38).visible=false;
+sign('Opening Hours\n8:00 AM – 9:00 PM',2,.6,'#f2c230','#111',24,0,3.2,13.38).visible=false;
+box(3,2.6,.1,0x20353a,0,1.3,7.95).visible=false;
+// ---- entrance from video: lobby, green stairwell, tiled courtyard
+const mar=new T.MeshStandardMaterial({color:0x9c9c97,roughness:.22,metalness:.1}),GR=0x35b394,gm=new T.MeshStandardMaterial({color:0x8fe0d2,transparent:true,opacity:.35,roughness:.1});
+const bn=(t,w,h,x,y,z,ry,bg,fg,fs)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),tex(t,w*300,h*300,bg,fg,fs));m.position.set(x,y,z);m.rotation.y=ry;sc.add(m)};
+function nz(x,z){const a=Math.abs(x);if(z<8.5)return a<1.5;if(z<14.1)return x>-1.2&&x<2.1&&!(x>1.4&&z>10.2&&z<12.2);if(z<19.4)return a<1.3;if(z<19.9)return a<1;return z<31.3&&a<8.8}
+box(4.6,.1,6.4,mar,0,-.05,11);box(.2,3.3,6.4,0x1c1c1e,-2.3,1.65,11);box(.2,3.3,6.4,0xe9e9e4,2.3,1.65,11);box(4.6,.1,6.4,0xdcdcd4,0,3.3,11);
+[-1.85,1.85].forEach(x=>box(.9,3.3,.2,GR,x,1.65,14.1));box(2.8,.9,.2,GR,0,2.85,14.1);
+for(let k=1;k<=12;k++)box(2.8,.26*k,.38,0x86bfae,0,.13*k,14+.38*(k-.5));
+box(.2,6.4,5.7,GR,-1.5,3.2,16.85);box(.2,6.4,5.7,GR,1.5,3.2,16.85);box(3.2,.1,5.8,0x2ea68b,0,3.97,16.3).rotation.x=-.6;
+[-1.3,1.3].forEach(x=>box(.05,.05,5.8,0x111111,x,2.6,16.3).rotation.x=-.6);
+[-1.3,1.3].forEach(x=>box(.4,6.4,.2,GR,x,3.2,19.5));box(2.2,1.2,.2,GR,0,6,19.5);
+[-.55,.55].forEach(x=>box(1.05,2.3,.04,gm,x,4.27,19.5));box(.06,2.3,.06,0xaaaaaa,0,4.27,19.5);box(2.2,.06,.06,0xaaaaaa,0,5.4,19.5);box(3,.45,1,0x4f9fb4,0,5.95,20);
+for(let i=0;i<10;i++){const s=new T.Mesh(new T.SphereGeometry(.1,8,6),M(i%2?0xf2c230:0x5bbf4a));s.position.set(i<5?-1.2:1.2,5.3-(i%5)*.45,19.75);sc.add(s)}
+[-5.05,5.05].forEach(x=>box(7.9,6.2,.2,0xf1ede2,x,6.2,19.65));box(2.2,3.6,.2,0xf1ede2,0,7.9,19.65);
+const tc=document.createElement('canvas');tc.width=tc.height=128;{const g=tc.getContext('2d');g.fillStyle='#efe6d8';g.fillRect(0,0,128,128);g.strokeStyle='#8b5a3c';g.lineWidth=3;g.strokeRect(2,2,124,124);g.fillStyle='#b5382a';for(let a=0;a<8;a++){g.save();g.translate(64,64);g.rotate(a*Math.PI/4);g.beginPath();g.ellipse(0,30,10,24,0,0,7);g.fill();g.restore()}g.fillStyle='#6b3a22';g.beginPath();g.arc(64,64,14,0,7);g.fill();g.fillStyle='#e8c26b';g.beginPath();g.arc(64,64,6,0,7);g.fill()}
+const tt=new T.CanvasTexture(tc);tt.wrapS=tt.wrapT=T.RepeatWrapping;tt.repeat.set(14,9);
+box(18,.1,12,new T.MeshStandardMaterial({map:tt,roughness:.6}),0,3.07,25.7);
+[-7,7].forEach(x=>{box(.3,2.5,.3,0x6b4a2b,x,4.4,24);const f=new T.Mesh(new T.SphereGeometry(1.4,10,8),M(0x2f7a35));f.position.set(x,6.2,24);f.castShadow=true;sc.add(f)});
+box(18,1,.2,0xd8cbb5,0,3.6,31.7);box(.2,1,12,0xd8cbb5,-9,3.6,25.7);box(.2,1,12,0xd8cbb5,9,3.6,25.7);
+bn('CALIBER\nSHOOTING SPORTS ACADEMY\n10 MTR. AIR RIFLE • 10 MTR. AIR PISTOL',7,1.7,0,8.2,19.78,0,'#ffffff','#1d2350',44);
+bn('Opening Hours\n8:00 AM\nto 9:00 PM\nTuesday to\nSunday Open',1.1,2.3,-2.5,4.5,19.78,0,'#1d2350','#f2c230',34);
+bn('CALIBER SHOOTING\nSPORTS ACADEMY\nOur Champion,\nOur Pride.....',1.7,2.3,-4.2,4.5,19.78,0,'#1d2350','#ffffff',36);
+bn('PANKAJ JAAT\nInternational\nPistol Shooter\n10 METER PISTOL\nProudly Trained at\nCaliber Shooting\nSports Academy',1.7,2.3,2.8,4.5,19.78,0,'#1d2350','#ffffff',34);
+bn('CALIBER SHOOTING\nSPORTS ACADEMY\nAIM HIGH •\nSHOOT SMART •\nACHIEVE GREATNESS',1.7,2.3,4.6,4.5,19.78,0,'#1d2350','#f2c230',34);
+box(1.8,.02,.8,0x2a2a2a,0,3.14,20.3);box(1.6,.02,.8,0x2a2a2a,0,3.14,19);box(1.6,.02,.8,0x2a2a2a,0,.01,13);
+{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.strokeStyle='#d62d20';g.lineWidth=12;g.beginPath();g.moveTo(64,14);g.lineTo(64,114);g.moveTo(14,64);g.lineTo(114,64);g.moveTo(64,14);g.lineTo(104,14);g.moveTo(114,64);g.lineTo(114,104);g.moveTo(64,114);g.lineTo(24,114);g.moveTo(14,64);g.lineTo(14,24);g.stroke();
+ const m=new T.Mesh(new T.PlaneGeometry(.8,.8),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true}));m.position.set(-1.39,3.5,16.9);m.rotation.y=Math.PI/2;sc.add(m)}
+for(let i=0;i<3;i++){const g=new T.Group();box(.35,.45,1.4,0x1b1b1d,0,.6,0,g);box(.3,.12,.6,0x111111,0,.9,-.1,g);box(.5,.04,.04,0x222222,0,1.1,.5,g);
+ [.55,-.55].forEach(w=>{const t=new T.Mesh(new T.CylinderGeometry(.3,.3,.14,14),M(0x0d0d0d));t.rotation.z=Math.PI/2;t.position.set(0,.3,w);t.castShadow=true;g.add(t)});
+ const h=new T.Mesh(new T.SphereGeometry(.15,10,8),M(0x111111));h.position.set(0,1.05,.3);g.add(h);g.position.set(-1.7,0,9.3+i*1.5);sc.add(g)}
+box(.05,1.6,.05,0xe8e8e8,1.9,.8,10.4);box(.05,1.6,.05,0xe8e8e8,1.9,.8,12);box(.05,.05,1.6,0xe8e8e8,1.9,1.6,11.2);
+[0xd8b04a,0x3a5ea8,0x222222,0xb23a3a,0x6a8a4a].forEach((c,i)=>box(.15,.8,.35,c,1.9,1.1,10.55+i*.3));box(.5,.4,.4,0x2c7be5,2,.2,12.6);
+[10,13].forEach(z=>{const l=new T.PointLight(0xffb36b,.8,7);l.position.set(1.6,2.7,z);sc.add(l);box(.15,.2,.15,new T.MeshBasicMaterial({color:0xffcf90}),2.15,2.6,z)});
+bn('POSITION\nCHART',1,1.3,2.18,1.7,12.9,-Math.PI/2,'#ffffff','#222222',40);
+// lanes
+const LX=i=>-13+2*i,occ=Array(14).fill(true);[0,4,8,11].forEach(i=>occ[i]=false);
+function paper(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,128,128);g.fillStyle='#111';g.beginPath();g.arc(64,64,38,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;for(let r=8;r<38;r+=8){g.beginPath();g.arc(64,64,r,0,7);g.stroke()}return new T.MeshBasicMaterial({map:new T.CanvasTexture(c)})}
+const pm=paper();
+for(let i=0;i<14;i++){const x=LX(i);
+ box(1.7,1,.9,0xf2f2f2,x,.5,-.1);box(.04,.5,.9,0xdddddd,x+1,1.25,-.1);
+ sign(String(i+1),.4,.3,'#fff','#c00',70,x,.62,.36);
+ if(i<2){box(.5,.7,.15,0x2d7a4a,x,1.35,-10.6);sign('EST',.4,.25,'#fff','#2d7a4a',60,x,1.35,-10.52);}
+ else{const m=new T.Mesh(new T.PlaneGeometry(.45,.45),pm);m.position.set(x,1.35,-10.6);sc.add(m)}
+}
+for(const x of[-6,0,6]){box(.4,3.4,.4,0xffffff,x,1.7,-.3);sign('DISCIPLINE\nCREATES\nCHAMPIONS',.35,2,'#fff','#c22',22,x,1.9,-.09)}
+sign('SAFETY FIRST\nKeep muzzle in safe direction',3,.7,'#c22','#fff',22,14.38,2.3,-5,-Math.PI/2);
+sign('NEVER STOP IMPROVING',3,.5,'#1d2350','#fff',24,-14.38,2.3,-5,Math.PI/2);
+// shelf with bags (right wall)
+box(.6,1.2,5,0xeeeeee,14.1,.6,4.5);for(let k=0;k<5;k++)box(.4,.3,.7,[0xe58a2c,0x2c7be5,0x333333,0x2ca36b,0xc33][k],14.1,1.35,2.2+k*1.05);
+// office (left-back corner) with glass
+box(6.2,.1,5.2,0xb59a7a,-11.4,.02,5.4);
+const gl=new T.MeshLambertMaterial({color:0x9fd6ff,transparent:true,opacity:.28});
+box(6.2,2.6,.05,gl,-11.4,1.3,2.85);box(.05,2.6,1.8,gl,-8.3,1.3,3.7);box(.05,2.6,2.2,gl,-8.3,1.3,6.9);
+sign('COACH OFFICE',2.2,.35,'#1d2350','#fff',26,-9.5,2.8,2.82);
+box(1.8,.08,.8,0x5b3d26,-12.3,.75,6.5);box(1.8,.7,.8,0x5b3d26,-12.3,.35,6.5);box(.5,.45,.5,0x222,-12.3,.4,5.7);box(.6,.4,.05,0x111,-12.3,1.0,6.6);
+// office decor: medals + certificates
+const opl=new T.PointLight(0xfff1dc,.7,9);opl.position.set(-11.4,2.8,5.4);sc.add(opl);
+function wsign(t,w,h,fs,wl,u,y){const b=wl=='b';box(b?w+.06:.02,h+.06,b?.02:w+.06,0x4a3022,b?u:-14.4,y,b?7.9:u);
+ const m=new T.Mesh(new T.PlaneGeometry(w,h),tex(t,w*400,h*400,'#fbf6e6','#3a2a10',fs));m.position.set(b?u:-14.38,y,b?7.88:u);m.rotation.y=b?Math.PI:Math.PI/2;sc.add(m)}
+const CT=['CERTIFICATE OF MERIT\nRajasthan State Shooting\nChampionship 2026\nGOLD MEDAL','CERTIFICATE\nInter University Shooting\nChampionship\nGOLD MEDAL','NATIONAL JUNIOR\nCHAMPIONSHIP\nTEAM SILVER\nMEDALIST','ASIAN SHOOTING\nCHAMPIONSHIP\nINDIAN TEAM\nSILVER MEDALIST','CERTIFICATE OF EXCELLENCE\nCaliber Shooting\nSports Academy','STATE CHAMPIONSHIP\n50 m Pistol Event\nGOLD MEDAL'];
+[-13.3,-12.1,-10.9,-9.7].forEach((x,k)=>wsign(CT[k],.95,.7,28,'b',x,1.75));wsign(CT[4],.95,.7,28,'l',3.5,1.75);wsign(CT[5],.95,.7,28,'l',7.2,1.75);
+box(.03,1.1,2.3,0x1d3a2b,-14.42,1.45,5.45);
+for(let r=0;r<3;r++)for(let c=0;c<6;c++){const g=new T.Group(),i=(r+c)%3;
+ const d=new T.Mesh(new T.CylinderGeometry(.08,.08,.02,18),new T.MeshStandardMaterial({color:[0xd4af37,0xc0c0c0,0xcd7f32][i],roughness:.35,metalness:.4}));d.rotation.x=Math.PI/2;g.add(d);
+ box(.06,.16,.01,[0xcc2222,0x1d4fa3,0xeeeeee][i],0,.13,-.01,g);g.position.set(-14.38,1.15+r*.32,4.55+c*.36);g.rotation.y=Math.PI/2;sc.add(g)}
+// ---- people
+function limb(g,w,h,c,x,y,z){const p=new T.Group();p.position.set(x,y,z);box(w,h,w,c,0,-h/2,0,p);g.add(p);return p}
+function person(o){const g=new T.Group(),sk=o.skin||0xc08a60;
+ box(.52,.66,.3,o.shirt,0,1.12,0,g);box(.26,.28,.26,sk,0,1.6,0,g);box(.29,o.long?.5:.13,.29,o.hair||0x151515,0,o.long?1.58:1.77,o.long?-.04:0,g);
+ if(o.pl){box(.3,.07,.05,0x050505,0,1.63,.14,g);box(.2,.09,.05,0x1a1210,0,1.5,.13,g)}
+ g.aL=limb(g,.14,.62,o.shirt,-.34,1.42,0);g.aR=limb(g,.14,.62,o.shirt,.34,1.42,0);
+ g.lL=limb(g,.18,.8,o.pants,-.14,.8,0);g.lR=limb(g,.18,.8,o.pants,.14,.8,0);
+ if(o.gun){g.aR.rotation.x=-1.5;box(.06,.1,.3,0x222,0,-.6,.1,g.aR)}
+ if(o.rifle){g.aR.rotation.x=-1.3;g.aL.rotation.x=-1;box(.07,.1,.95,0x333,0,1.3,.4,g)}
+ if(o.sit){g.lL.rotation.x=g.lR.rotation.x=-1.5;g.sit=1}
+ if(o.name)lab(o.name,g,2.15);return g}
+function put(g,x,z,ry=0){g.position.set(x,g.sit?-.4:0,z);g.rotation.y=ry;sc.add(g);return g}
+function limb(g,r,h,c,x,y,z,lo,sh){const p=new T.Group();p.position.set(x,y,z);
+ const a=new T.Mesh(new T.CylinderGeometry(r,r*.9,h,10),M(c));a.position.y=-h/2;a.castShadow=true;p.add(a);
+ if(lo){const b=new T.Mesh(new T.CylinderGeometry(r*.97,r*.8,h*.5,10),M(lo));b.position.y=-h*.75;p.add(b);const e=new T.Mesh(new T.SphereGeometry(r*.85,8,6),M(lo));e.position.y=-h;p.add(e)}
+ if(sh){const e=new T.Mesh(new T.SphereGeometry(r*1.05,10,8),M(sh));e.position.set(0,-h-.03,.06);e.scale.set(1,.55,1.9);e.castShadow=true;p.add(e)}
+ g.add(p);return p}
+function person(o){const g=new T.Group(),sk=o.skin||0xc08a60,S=new T.SphereGeometry(1,14,10),hc=o.hair||0x151515;
+ const sp=(r,c,x,y,z,sx,sy,sz,geo)=>{const m=new T.Mesh(geo||S,M(c));m.position.set(x,y,z);m.scale.set(r*sx,r*sy,r*sz);m.castShadow=true;g.add(m);return m};
+ const tor=new T.Mesh(new T.CylinderGeometry(.27,.22,.68,14),M(o.shirt));tor.position.y=1.14;tor.scale.z=.62;tor.castShadow=true;g.add(tor);
+ const hip=new T.Mesh(new T.CylinderGeometry(.22,.23,.24,14),M(o.pants));hip.position.y=.79;hip.scale.z=.65;g.add(hip);
+ sp(.07,sk,0,1.54,0,1,1.4,1);sp(.13,sk,0,1.68,0,1,1.18,1.08);sp(.03,sk,-.13,1.68,0,1,1.3,.7);sp(.03,sk,.13,1.68,0,1,1.3,.7);sp(.025,sk,0,1.66,.14,1,1.2,1);
+ sp(.014,0x111111,-.05,1.7,.125,1,1,1);sp(.014,0x111111,.05,1.7,.125,1,1,1);
+ sp(.14,hc,0,1.69,-.01,1,1.2,1.1,new T.SphereGeometry(1,14,10,0,6.283,0,o.long?1.2:1.35));
+ if(o.long)sp(.13,hc,0,1.55,-.07,1,1.5,.8);
+ sp(.085,o.shirt,-.3,1.42,0,1,1,1);sp(.085,o.shirt,.3,1.42,0,1,1,1);
+ if(o.pl){[-.05,.05].forEach(x=>{const l=new T.Mesh(new T.BoxGeometry(.075,.045,.02),new T.MeshStandardMaterial({color:0x050505,roughness:.1,metalness:.6}));l.position.set(x,1.7,.138);g.add(l)});box(.27,.012,.02,0x050505,0,1.715,.128,g);
+  sp(.135,0x1a1210,0,1.68,0,1,1.18,1.08,new T.SphereGeometry(1,14,10,.47,2.2,2.0,.9));sp(.1,0x0d0d0d,0,1.82,.02,1,.6,1.3)}
+ const la=o.rifle?null:sk;
+ g.aL=limb(g,.055,.62,o.shirt,-.34,1.44,0,la);g.aR=limb(g,.055,.62,o.shirt,.34,1.44,0,la);
+ g.lL=limb(g,.095,.8,o.pants,-.12,.82,0,null,o.shoe||0xf2f2f2);g.lR=limb(g,.095,.8,o.pants,.12,.82,0,null,o.shoe||0xf2f2f2);
+ if(o.gun){g.aR.rotation.x=-1.5;box(.05,.07,.24,0x1b1b1b,0,-.66,.12,g.aR);box(.04,.11,.05,0x1b1b1b,0,-.7,.04,g.aR)}
+ if(o.rifle){g.aR.rotation.x=-1.3;g.aL.rotation.x=-1;box(.07,.1,.95,0x2a2a2a,0,1.3,.4,g);box(.05,.05,.5,0x888888,0,1.33,.95,g)}
+ if(o.sit){g.lL.rotation.x=g.lR.rotation.x=-1.5;g.sit=1}
+ if(o.name)lab(o.name,g,2.15);return g}
+const tees=[0xffffff,0x6b8f7a,0xc0392b,0xf0f0f0,0x4a6fa5],pants=[0x1f2430,0x222,0xdddddd,0x2a2a35];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+let AC,ns=0;function ac(){return AC||(AC=new(window.AudioContext||window.webkitAudioContext)())}
+function snd(x){try{const a=ac(),d=Math.hypot(x-P.position.x,.9-P.position.z),v=Math.max(.06,.55/(1+d*.22));
+ const b=a.createBuffer(1,a.sampleRate*.1,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*Math.exp(-i/(a.sampleRate*.012))+Math.sin(i*.04)*Math.exp(-i/(a.sampleRate*.02))*.6;
+ const s=a.createBufferSource(),g=a.createGain(),f=a.createBiquadFilter();s.buffer=b;f.type='lowpass';f.frequency.value=2800;g.gain.value=v;s.connect(f);f.connect(g);
+ if(a.createStereoPanner){const pn=a.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,(x-P.position.x)/14));g.connect(pn);pn.connect(a.destination)}else g.connect(a.destination);s.start()}catch(e){}}
+const PB=[{n:'MORINI',g:0x6b3a1f,b:0x151515,c:0xbfc3c7},{n:'STEYR',g:0x1d4fa3,b:0x101216,c:0xa8adb2},{n:'PARDINI',g:0xd9822b,b:0x0c0c0c,c:0x2a2a2a}];
+function pistol(k){const d=PB[k],g=new T.Group(),mk=(geo,c,x,y,z)=>{const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,roughness:.4,metalness:.5}));m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
+ mk(new T.BoxGeometry(.04,.3,.05),d.b,0,-.78,0);mk(new T.CylinderGeometry(.017,.017,.2,8),d.c,0,-.76,-.045);mk(new T.BoxGeometry(.045,.09,.1),d.g,0,-.66,-.07).rotation.x=.3;mk(new T.BoxGeometry(.012,.02,.02),d.b,0,-.9,.035);mk(new T.BoxGeometry(.012,.02,.02),d.b,0,-.68,.035);return g}
+[0,4,8,11,2,6,10,13].forEach((i,k)=>{const p=pistol(k%3);p.rotation.order='YXZ';p.rotation.set(-Math.PI/2,Math.PI,0);p.position.set(LX(i)+(k<4?0:.55),1.03,.7);sc.add(p);if(k<4)sign(PB[k%3].n,.6,.16,'#111','#f2c230',14,LX(i),.88,.37)});
+function jacket(g,c1,c2){const m1=M(c1),m2=M(c2),bk=M(0x111111);const mk=(geo,m,x,y,z,p)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;(p||g).add(o);return o};
+ mk(new T.CylinderGeometry(.31,.27,.72,14),m1,0,1.13,0).scale.z=.75;mk(new T.BoxGeometry(.34,.4,.02),m2,0,1.2,.245);mk(new T.CylinderGeometry(.285,.285,.07,14),bk,0,.84,0).scale.z=.75;
+ [g.aL,g.aR].forEach(a=>mk(new T.CylinderGeometry(.085,.075,.5,10),m1,0,-.27,0,a));
+ [g.lL,g.lR].forEach((l,k)=>mk(new T.BoxGeometry(.015,.7,.2),m2,(k?1:-1)*.098,-.4,0,l));
+ mk(new T.SphereGeometry(.15,12,8,0,6.283,0,1.5),bk,0,1.72,0).scale.y=.9;mk(new T.BoxGeometry(.2,.02,.12),bk,0,1.73,.15)}
+const npcs=[];
+for(let i=0;i<14;i++)if(occ[i]){const rif=false;
+ const n=person({shirt:rnd(tees),pants:rnd(pants)});n.aR.rotation.x=-1.5;n.aR.add(pistol(i%3));
+ npcs.push(put(n,LX(i),.95,Math.PI));n.ph=i;n.rifle=rif}
+[3,6,9].forEach(i=>put(person({shirt:0xffffff,pants:0x222}),LX(i)+.9,1.9,Math.PI));
+for(let k=0;k<5;k++){const x=-5+2*k;box(.5,.06,.5,0x4a3426,x,.45,4.8);box(.5,.5,.06,0x4a3426,x,.75,4.55);box(.06,.45,.06,0x333,x,.22,4.8);
+ if(k%2==0)put(person({shirt:rnd(tees),pants:rnd(pants),sit:1}),x,4.8,Math.PI)}
+const coach=put(person({shirt:0xffffff,pants:0x1f2430,name:'Coach'}),3,2.4,0);
+put(person({shirt:0x3b5f9e,pants:0x222,long:1,hair:0x1a1010,sit:1,name:'Coach'}),-12.3,6.1,0).position.y=.05;
+// player: black tee, sunglasses, beard (from photo)
+const P=person({shirt:0x141414,pants:0xf0f0f0,skin:0xc99a73,hair:0x0d0d0d,pl:1,name:'Sahaj'});P.position.set(0,3.12,27);sc.add(P);
+// ---- controls
+const keys={};let aim=-1,started=false,cy=0,jx=0,jy=0,shots=[],total=0;
+const msg=t=>{$('msg').textContent=t};
+function toggleAim(){if(!started)return;if(aim>=0){aim=-1;P.visible=true;cam.fov=65;cam.updateProjectionMatrix();$('sight').style.display=$('fireB').style.display='none';return}
+ const l=nearLane();if(l<0){msg('खाली लेन (1, 5, 9, 12) के सामने जाइए');return}
+ aim=l;P.visible=false;P.position.set(LX(l),0,.9);cam.fov=32;cam.updateProjectionMatrix();$('sight').style.display='block';$('fireB').style.display='block';shots=[];total=0;msg('')}
+function nearLane(){for(let i=0;i<14;i++)if(!occ[i]&&Math.abs(P.position.x-LX(i))<1&&P.position.z<2.8)return i;return -1}
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='KeyF')toggleAim();if(['Space','Enter'].includes(e.code)){e.preventDefault();fire()}});
+addEventListener('keyup',e=>keys[e.code]=0);
+$('aimB').onclick=toggleAim;$('fireB').onclick=fire;
+const touch='ontouchstart'in window;if(touch)$('joy').style.display='block';
+let jid=null,did=null,dx0=0;const jr=$('joy');
+jr.addEventListener('pointerdown',e=>{jid=e.pointerId;jr.setPointerCapture(e.pointerId);jm(e)});
+jr.addEventListener('pointermove',e=>{if(e.pointerId==jid)jm(e)});
+jr.addEventListener('pointerup',e=>{jid=null;jx=jy=0;$('knob').style.transform=''});
+function jm(e){const r=jr.getBoundingClientRect();let x=e.clientX-r.left-55,y=e.clientY-r.top-55,l=Math.hypot(x,y);if(l>45){x*=45/l;y*=45/l}jx=x/45;jy=-y/45;$('knob').style.transform=`translate(${x}px,${y}px)`}
+R.domElement.addEventListener('pointerdown',e=>{did=e.pointerId;dx0=e.clientX});
+addEventListener('pointermove',e=>{if(e.pointerId==did&&aim<0){cy-=(e.clientX-dx0)*.006;dx0=e.clientX}});
+addEventListener('pointerup',e=>{if(e.pointerId==did)did=null});
+$('go').onclick=()=>{ac().resume();$('intro').style.display='none';started=true;msg('सीढ़ियाँ उतरकर अकेडमी में जाइए ⬇')};
+// ---- shooting
+const sg=$('sight').getContext('2d');let ch={x:110,y:110};
+function fire(){if(aim<0)return;if(shots.length>=10){shots=[];total=0}
+ const d=Math.hypot(ch.x-110,ch.y-110);let s=Math.max(0,10.9-d/10.2);s=aim<2?Math.round(s*10)/10:Math.floor(s);
+ shots.push({x:ch.x,y:ch.y,s});total=Math.round((total+s)*10)/10;beep();
+ if(shots.length==10)msg('सीरीज़ पूरी! कुल '+total+' / '+(aim<2?'109.0':'100')+' — फिर FIRE दबाएँ')}
+function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=120;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.3,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.12);o.start();o.stop(a.currentTime+.12)}catch(e){}}
+function drawSight(t){sg.fillStyle='#fff';sg.fillRect(0,0,220,220);sg.fillStyle='#111';sg.beginPath();sg.arc(110,110,66,0,7);sg.fill();
+ sg.strokeStyle='#888';sg.lineWidth=1;for(let r=11;r<=110;r+=11){sg.strokeStyle=r<=66?'#fff':'#888';sg.beginPath();sg.arc(110,110,r,0,7);sg.stroke()}
+ for(const s of shots){sg.fillStyle='#e5392f';sg.beginPath();sg.arc(s.x,s.y,4,0,7);sg.fill()}
+ const a=45*(.65+.35*Math.sin(t*.8));ch.x=110+Math.sin(t*1.3)*a+Math.sin(t*2.9)*a*.35;ch.y=110+Math.cos(t*1.7)*a*.8+Math.sin(t*3.3)*a*.3;
+ sg.strokeStyle='#2a6df4';sg.lineWidth=2;sg.beginPath();sg.moveTo(ch.x-14,ch.y);sg.lineTo(ch.x+14,ch.y);sg.moveTo(ch.x,ch.y-14);sg.lineTo(ch.x,ch.y+14);sg.stroke()}
+let st=0,wp='p',MN=40,mc=0,mt=0,lastS='-',ser=[],ssum=0,sx=0,sy=0;
+function menu(t,o){$('mt').textContent=t;$('mb').innerHTML='';o.forEach(([l,f])=>{const b=document.createElement('button');b.className='mbtn';b.textContent=l;b.onclick=f;$('mb').appendChild(b)});$('menu').style.display='flex'}
+function leave(){aim=-1;st=0;P.visible=true;cam.fov=65;cam.updateProjectionMatrix();$('menu').style.display=$('sight').style.display=$('fireB').style.display='none'}
+$('mx').onclick=leave;
+function toggleAim(){if(!started)return;if(aim>=0){leave();return}
+ const l=nearLane();if(l<0){msg('खाली लेन (1, 5, 9, 12) के सामने जाइए');return}
+ aim=l;P.visible=false;P.position.set(LX(l),0,.9);cam.fov=32;cam.updateProjectionMatrix();msg('');pick1()}
+function pick1(){st=0;$('sight').style.display=$('fireB').style.display='none';menu('लेन '+(aim+1)+': क्या खेलना है?',[['🔫 पिस्टल',()=>{wp='p';pick2()}],['🎯 राइफ़ल',()=>{wp='r';pick2()}]])}
+function pick2(){menu('कौन-सा मैच?',[['40 शॉट मैच',()=>go(40)],['60 शॉट मैच',()=>go(60)]])}
+function go(n){MN=n;mc=0;mt=0;lastS='-';ser=[];ssum=0;shots=[];st=1;$('menu').style.display='none';$('sight').style.display=$('fireB').style.display='block';msg(wp=='p'?'पिस्टल: आगे की पोस्ट के ऊपर काले गोले का निचला किनारा रखिए, फिर FIRE':'राइफ़ल: काले गोले को आगे वाली रिंग के बीच लाइए, फिर FIRE')}
+function fire(){if(aim<0||st!=1)return;
+ const d=Math.hypot(sx,sy);let s=Math.max(0,10.9-d/(wp=='p'?10.2:5.1));s=aim<2?Math.round(s*10)/10:Math.floor(s);
+ shots.push({x:sx,y:sy});mc++;mt=Math.round((mt+s)*10)/10;ssum=Math.round((ssum+s)*10)/10;lastS=s;beep();
+ if(mc%10==0){ser.push(ssum);msg('सीरीज़ '+ser.length+' पूरी: '+ssum);ssum=0;shots=[]}
+ if(mc>=MN){st=2;$('sight').style.display=$('fireB').style.display='none';msg('');menu('मैच पूरा! कुल '+mt+' / '+(aim<2?(MN*10.9).toFixed(1):MN*10)+'  ('+ser.join(' + ')+')',[['फिर खेलें',pick1]])}}
+const hudT=()=>`<b>लेन ${aim+1}${aim<2?' • EST':''}</b> • ${wp=='p'?'पिस्टल':'राइफ़ल'} ${MN} शॉट • शॉट ${mc}/${MN} • अंतिम: ${lastS} • कुल: ${mt}`;
+function drawSight(t){if(st!=1)return;const p=wp=='p',a=(p?45:26)*(.65+.35*Math.sin(t*.8));
+ sx=Math.sin(t*1.3)*a+Math.sin(t*2.9)*a*.35;sy=Math.cos(t*1.7)*a*.8+Math.sin(t*3.3)*a*.3;
+ const k=p?1:.5,tx=110-sx,ty=(p?140-66:110)-sy;
+ sg.fillStyle='#e8e8e8';sg.fillRect(0,0,220,220);sg.fillStyle='#fff';sg.beginPath();sg.arc(tx,ty,110*k,0,7);sg.fill();
+ sg.fillStyle='#111';sg.beginPath();sg.arc(tx,ty,66*k,0,7);sg.fill();sg.lineWidth=1;
+ for(let r=1;r<=10;r++){sg.strokeStyle=r*11<=66?'#fff':'#777';sg.beginPath();sg.arc(tx,ty,r*11*k,0,7);sg.stroke()}
+ sg.fillStyle='#e5392f';for(const s of shots){sg.beginPath();sg.arc(tx+s.x,ty+s.y,3,0,7);sg.fill()}
+ sg.fillStyle='#0d0d0d';
+ if(p){sg.beginPath();sg.moveTo(0,165);sg.lineTo(80,165);sg.lineTo(80,190);sg.lineTo(140,190);sg.lineTo(140,165);sg.lineTo(220,165);sg.lineTo(220,220);sg.lineTo(0,220);sg.fill();sg.fillRect(103,140,14,50)}
+ else{sg.beginPath();sg.rect(0,0,220,220);sg.arc(110,110,92,0,7,true);sg.fill();sg.strokeStyle='#111';sg.lineWidth=5;sg.beginPath();sg.arc(110,110,38,0,7);sg.stroke()}}
+const tgc=document.createElement('canvas');tgc.width=tgc.height=440;const tg=tgc.getContext('2d'),sm=$('shotv').getContext('2d');
+let ox=0,oy=0,tox=0,toy=0,b0=null,g0=null,px=0,py=0,SK=1.41;const cl=v=>Math.max(-140,Math.min(140,v));
+addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;if(b0==null){b0=e.beta;g0=e.gamma}tox=cl((e.gamma-g0)*8);toy=cl((e.beta-b0)*8)});
+addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY});
+addEventListener('pointermove',e=>{if(st==1&&e.buttons){tox=cl(tox+(e.clientX-px)*.5);toy=cl(toy+(e.clientY-py)*.5);px=e.clientX;py=e.clientY}});
+function tgt(c,x,y,k,pis){const R=pis?i=>5.75+8*(10-i):i=>.25+2.5*(10-i),bl=pis?7:4;
+ c.fillStyle='#fbfbf4';c.beginPath();c.arc(x,y,R(1)*k,0,7);c.fill();c.fillStyle='#161616';c.beginPath();c.arc(x,y,R(bl)*k,0,7);c.fill();
+ c.lineWidth=Math.max(.5,.3*k*(pis?1:.5));for(let i=1;i<=10;i++){c.strokeStyle=i>=bl?'#d8d8d8':'#2a2a2a';c.beginPath();c.arc(x,y,R(i)*k,0,7);c.stroke()}
+ if(!pis){c.fillStyle='#fff';c.beginPath();c.arc(x,y,Math.max(1,.3*k),0,7);c.fill()}}
+function leave(){aim=-1;st=0;P.visible=true;cam.fov=65;cam.updateProjectionMatrix();$('menu').style.display=$('sight').style.display=$('fireB').style.display=$('shotv').style.display='none'}
+function go(n){MN=n;mc=0;mt=0;lastS='-';ser=[];ssum=0;shots=[];st=1;ox=oy=tox=toy=0;b0=null;
+ try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}
+ $('menu').style.display='none';$('sight').style.display=$('fireB').style.display='block';
+ msg(wp=='p'?'पिस्टल: फ़ोन हिलाकर (या स्क्रीन ड्रैग / तीर कुंजी) आगे की पोस्ट पर काले गोले का निचला किनारा रखिए, फिर FIRE':'राइफ़ल: फ़ोन हिलाकर काले गोले को आगे वाली रिंग के बीच लाइए, फिर FIRE')}
+function fire(){if(aim<0||st!=1)return;const p=wp=='p',k=SK,sp=p?8:2.5,d=Math.max(0,Math.hypot(sx,sy)/k-2.25);
+ let s=Math.max(0,10.9-d/sp);s=aim<2?Math.round(s*10)/10:Math.floor(s);
+ shots.push({x:sx/k,y:sy/k});mc++;mt=Math.round((mt+s)*10)/10;ssum=Math.round((ssum+s)*10)/10;lastS=s;beep();oy-=p?16:7;
+ if(mc%10==0){ser.push(ssum);msg('सीरीज़ '+ser.length+' पूरी: '+ssum);ssum=0;shots=[]}
+ if(mc>=MN){st=2;$('sight').style.display=$('fireB').style.display=$('shotv').style.display='none';msg('');menu('मैच पूरा! कुल '+mt+' / '+(aim<2?(MN*10.9).toFixed(1):MN*10)+'  ('+ser.join(' + ')+')',[['फिर खेलें',pick1]])}}
+function drawSight(t){$('shotv').style.display=st==1?'block':'none';if(st!=1)return;
+ const dt=Math.min(.05,t-(drawSight.p||t));drawSight.p=t;
+ if(keys.ArrowLeft)tox=cl(tox-dt*70);if(keys.ArrowRight)tox=cl(tox+dt*70);if(keys.ArrowUp)toy=cl(toy-dt*70);if(keys.ArrowDown)toy=cl(toy+dt*70);
+ const f=Math.min(1,dt*2.5);ox+=(tox-ox)*f;oy+=(toy-oy)*f;
+ const p=wp=='p',a=p?12:7,k=p?1.41:2;SK=k;
+ sx=ox+Math.sin(t*1.3)*a*.8+Math.sin(t*3.1)*a*.35+Math.sin(t*.4)*a;sy=oy+Math.cos(t*1.7)*a*.7+Math.sin(t*3.7)*a*.3+Math.sin(t*1.15)*a*1.1;
+ tg.setTransform(2,0,0,2,0,0);tg.fillStyle='#cfd4d8';tg.fillRect(0,0,220,220);tgt(tg,110-sx,(p?140-29.75*k:110)-sy,k,p);
+ sg.setTransform(1,0,0,1,0,0);sg.clearRect(0,0,440,440);
+ if(sg.filter!==undefined){sg.filter='blur('+(p?5:4)+'px)';sg.drawImage(tgc,0,0);sg.filter='none'}
+ else{sg.globalAlpha=.13;for(let i=0;i<8;i++){const q=i*.785;sg.drawImage(tgc,Math.cos(q)*5,Math.sin(q)*5)}sg.globalAlpha=1}
+ sg.setTransform(2,0,0,2,0,0);sg.fillStyle='#0d0d0d';
+ if(p){sg.beginPath();sg.moveTo(0,165);sg.lineTo(80,165);sg.lineTo(80,190);sg.lineTo(140,190);sg.lineTo(140,165);sg.lineTo(220,165);sg.lineTo(220,220);sg.lineTo(0,220);sg.fill();sg.fillStyle='#2b2b2b';sg.fillRect(0,165,80,2);sg.fillRect(140,165,80,2);sg.fillStyle='#0b0b0b';sg.fillRect(103,140,14,50);sg.fillStyle='#2b2b2b';sg.fillRect(103,140,14,1.5)}
+ else{sg.beginPath();sg.rect(0,0,220,220);sg.arc(110,110,92,0,7,true);sg.fill();sg.strokeStyle='#0b0b0b';sg.lineWidth=5;sg.beginPath();sg.arc(110,110,38,0,7);sg.stroke();sg.strokeStyle='#3a3a3a';sg.lineWidth=1;sg.beginPath();sg.arc(110,110,92,0,7);sg.stroke()}
+ const km=p?1.5:5;sm.setTransform(1,0,0,1,0,0);sm.fillStyle='#e9ecef';sm.fillRect(0,0,240,240);tgt(sm,120,120,km,p);
+ for(const s of shots){sm.fillStyle='#e5392f';sm.strokeStyle='#fff';sm.lineWidth=1;sm.beginPath();sm.arc(120+s.x*km,120+s.y*km,Math.max(2,2.25*km),0,7);sm.fill();sm.stroke()}
+ sm.fillStyle='#000a';sm.fillRect(0,214,240,26);sm.fillStyle='#fff';sm.font='bold 16px sans-serif';sm.textAlign='center';sm.fillText('सीरीज़ '+(ser.length+1)+' • '+shots.length+'/10 • '+lastS,120,233)}
+function drawSight(t){$('shotv').style.display=st==1?'block':'none';if(st!=1)return;
+ const dt=Math.min(.05,t-(drawSight.p||t));drawSight.p=t;
+ if(keys.ArrowLeft)tox=cl(tox-dt*70);if(keys.ArrowRight)tox=cl(tox+dt*70);if(keys.ArrowUp)toy=cl(toy-dt*70);if(keys.ArrowDown)toy=cl(toy+dt*70);
+ const f=Math.min(1,dt*2.5);ox+=(tox-ox)*f;oy+=(toy-oy)*f;
+ const p=wp=='p',a=p?12:7,k=p?1.41:2;SK=k;
+ sx=ox+Math.sin(t*1.3)*a*.8+Math.sin(t*3.1)*a*.35+Math.sin(t*.4)*a;sy=oy+Math.cos(t*1.7)*a*.7+Math.sin(t*3.7)*a*.3+Math.sin(t*1.15)*a*1.1;
+ tg.setTransform(2,0,0,2,0,0);tg.fillStyle='#cfd4d8';tg.fillRect(0,0,220,220);tgt(tg,110,p?140-29.75*k:110,k,p);
+ sg.setTransform(1,0,0,1,0,0);sg.clearRect(0,0,440,440);
+ if(sg.filter!==undefined){sg.filter='blur('+(p?5:4)+'px)';sg.drawImage(tgc,0,0);sg.filter='none'}
+ else{sg.globalAlpha=.13;for(let i=0;i<8;i++){const q=i*.785;sg.drawImage(tgc,Math.cos(q)*5,Math.sin(q)*5)}sg.globalAlpha=1}
+ sg.setTransform(2,0,0,2,0,0);
+ if(p){sg.save();sg.translate(sx,sy);sg.translate(110,200);sg.rotate(sx*.0012);sg.translate(-110,-200);
+  const gr=sg.createLinearGradient(0,150,0,230);gr.addColorStop(0,'#17171a');gr.addColorStop(1,'#3c3c42');sg.fillStyle=gr;
+  sg.beginPath();sg.moveTo(0,260);sg.lineTo(220,260);sg.lineTo(126,150);sg.lineTo(94,150);sg.fill();
+  sg.strokeStyle='#55555c';sg.lineWidth=1.2;sg.beginPath();sg.moveTo(94,150);sg.lineTo(0,260);sg.moveTo(126,150);sg.lineTo(220,260);sg.stroke();
+  sg.fillStyle='#0b0b0c';sg.fillRect(60,186,38,22);sg.fillRect(122,186,38,22);sg.fillStyle='#3a3a40';sg.fillRect(60,186,38,2.5);sg.fillRect(122,186,38,2.5);
+  sg.fillStyle='#0b0b0c';sg.fillRect(104.5,138,11,24);sg.fillStyle='#3a3a40';sg.fillRect(104.5,138,11,1.5);
+  const hg=sg.createLinearGradient(0,205,0,260);hg.addColorStop(0,'#d6a074');hg.addColorStop(1,'#9c6a46');sg.fillStyle=hg;sg.beginPath();sg.ellipse(110,254,130,50,0,0,7);sg.fill();
+  sg.strokeStyle='#8a5c3c';sg.lineWidth=1.5;[60,95,125,160].forEach(x=>{sg.beginPath();sg.moveTo(x,216);sg.lineTo(x+(x<110?-3:3),234);sg.stroke()});sg.restore()}
+ else{sg.save();sg.translate(sx,sy);sg.strokeStyle='#0b0b0b';sg.lineWidth=5;sg.beginPath();sg.arc(110,110,38,0,7);sg.stroke();sg.restore();
+  sg.fillStyle='#0d0d0d';sg.beginPath();sg.rect(0,0,220,220);sg.arc(110,110,92,0,7,true);sg.fill();sg.strokeStyle='#3a3a3a';sg.lineWidth=1;sg.beginPath();sg.arc(110,110,92,0,7);sg.stroke()}
+ const km=p?1.5:5;sm.setTransform(1,0,0,1,0,0);sm.fillStyle='#e9ecef';sm.fillRect(0,0,240,240);tgt(sm,120,120,km,p);
+ for(const s of shots){sm.fillStyle='#e5392f';sm.strokeStyle='#fff';sm.lineWidth=1;sm.beginPath();sm.arc(120+s.x*km,120+s.y*km,Math.max(2,2.25*km),0,7);sm.fill();sm.stroke()}
+ sm.fillStyle='#000a';sm.fillRect(0,214,240,26);sm.fillStyle='#fff';sm.font='bold 16px sans-serif';sm.textAlign='center';sm.fillText('सीरीज़ '+(ser.length+1)+' • '+shots.length+'/10 • '+lastS,120,233)}
+// ---- movement
+const gy=z=>z>14?Math.min(3.12,Math.ceil((z-14)/.38)*.26):0;
+function ok(x,z){if(z>7.8)return nz(x,z);if(Math.abs(x)>14||z<.9)return false;if(x<-8.1&&z>2.7){if(z<3.05)return false;if(x>-8.55&&(z<4.65||z>5.75))return false;if(x>-13.4&&x<-11.2&&z>6&&z<7)return false}return true}
+let last=performance.now(),t=0;
+function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1e3);last=n;t+=dt;
+ let mv=0;
+ if(started&&aim<0){let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx,iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+jy;
+  if(keys.KeyQ)cy+=dt*2;if(keys.KeyE)cy-=dt*2;
+  const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}
+  const vx=-Math.sin(cy)*iy+Math.cos(cy)*ix,vz=-Math.cos(cy)*iy-Math.sin(cy)*ix;
+  if(l>.05){mv=1;const nx=P.position.x+vx*3.2*dt,nz=P.position.z+vz*3.2*dt;
+   if(ok(nx,P.position.z))P.position.x=nx;if(ok(P.position.x,nz))P.position.z=nz;
+   let da=Math.atan2(vx,vz)-P.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));P.rotation.y+=da*Math.min(1,dt*12)}
+  P.position.y=gy(P.position.z);
+  P.lL.rotation.x=Math.sin(t*9)*.7*mv;P.lR.rotation.x=-Math.sin(t*9)*.7*mv;P.aL.rotation.x=-Math.sin(t*9)*.5*mv;P.aR.rotation.x=Math.sin(t*9)*.5*mv;
+  cam.position.set(P.position.x+Math.sin(cy)*3.8,P.position.y+2.4,P.position.z+Math.cos(cy)*3.8);
+  if(P.position.z<7.4){cam.position.z=Math.min(cam.position.z,7.5);cam.position.x=Math.max(-14.2,Math.min(14.2,cam.position.x));cam.position.y=Math.min(cam.position.y,3.2)}
+  else{const ins=P.position.z<19.3,wd=P.position.z>19.6?9:P.position.z>14.2?1.3:2.2;cam.position.x=Math.max(-wd,Math.min(wd,cam.position.x));if(ins)cam.position.z=Math.min(cam.position.z,19.2);if(ins)cam.position.y=P.position.y+(P.position.z>14.2?1.5:2.2)}
+  cam.lookAt(P.position.x,P.position.y+1.2,P.position.z);
+  const l2=nearLane();msg(l2>=0?'लेन '+(l2+1)+(l2<2?' (EST)':'')+' खाली है — AIM / F दबाएँ':(P.position.z>8?'सीढ़ियाँ उतरकर अंदर जाइए ⬇':''))}
+ else if(aim>=0){cam.position.set(LX(aim),1.5,1.4);cam.lookAt(LX(aim),1.35,-10.5);drawSight(t)}
+ if(started&&t>ns){ns=t+1+Math.random();const q=npcs[Math.floor(Math.random()*npcs.length)];q.rc=1;snd(q.position.x)}
+ npcs.forEach(p=>{const r=Math.max(0,p.rc||0);p.rc=r-dt*6;p.aR.rotation.x=(p.rifle?-1.3:-1.5)+Math.sin(t*1.2+p.ph)*.02+r*.07;p.rotation.y=Math.PI+Math.sin(t*.8+p.ph)*.025;p.position.z=.95+r*.03;if(p.rifle)p.aL.rotation.x=-1+r*.05});
+ coach.position.x=5+Math.sin(t*.25)*4;coach.rotation.y=Math.cos(t*.25)>0?Math.PI/2:-Math.PI/2;coach.lL.rotation.x=Math.sin(t*5)*.5;coach.lR.rotation.x=-Math.sin(t*5)*.5;
+ $('hud').innerHTML=aim>=0&&st==1?hudT():aim>=0?`<b>लेन ${aim+1}${aim<2?' • EST':''}</b> • शॉट ${shots.length}/10 • आख़िरी: ${shots.length?shots[shots.length-1].s:'-'} • कुल: ${total}`:'<b>CALIBER Academy</b>';
+ R.render(sc,cam)}
+addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+cam.position.set(0,5.2,31);cam.lookAt(0,4,22);requestAnimationFrame(loop);
+</script></body></html>
