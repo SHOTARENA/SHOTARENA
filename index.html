@@ -60,6 +60,9 @@ canvas{display:block}
 .cert{max-width:420px;margin:8vh auto 0;background:#fbf6e6;color:#3a2a10;border:6px double #b8860b;border-radius:10px;padding:26px 18px;text-align:center}
 .cert h2{margin:0 0 4px;font-size:22px;color:#1d2350}.cert .nm{font-size:26px;font-weight:800;margin:10px 0}
 #homeB{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 48px);display:none;z-index:6;padding:7px 14px;border-radius:20px;border:1px solid #fff6;background:#000a;color:#fff;font-size:14px}
+#mt{white-space:pre-line}
+#lb{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 88px);font-size:12px;background:#000a;border-radius:10px;padding:6px 10px;display:none;pointer-events:none;line-height:1.5;z-index:4}
+.opt button{min-width:60px}
 </style></head><body>
 <div id="hud"></div><div id="menu"><h2 id="mt"></h2><div id="mb" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"></div><button id="mx">बाहर निकलें</button></div><div id="msg"></div><canvas id="shotv" width="240" height="240"></canvas><canvas id="sight" width="440" height="440"></canvas>
 <div id="joy"><div id="knob"></div></div>
@@ -77,15 +80,30 @@ canvas{display:block}
 <div class="card hero"><div class="av" id="av"></div><div class="hinfo"><div class="hw" id="hw"></div><div class="hl" id="hl"></div><div class="xp"><i id="xpb"></i></div></div></div>
 <div class="stats" id="stats"></div>
 <div class="card"><h3 id="t_w"></h3><div class="wp"><button id="wpP"><span class="ic">🔫</span><b id="wpPn"></b><small id="wpPd"></small></button><button id="wpR"><span class="ic">🎯</span><b id="wpRn"></b><small id="wpRd"></small></button></div><button id="play" class="big" style="margin-top:14px"></button></div>
+<div class="card"><h3 id="m_t"></h3><div class="wp"><button id="mOff"><span class="ic">📴</span><b id="mOffn"></b><small id="mOffd"></small></button><button id="mOn"><span class="ic">🌐</span><b id="mOnn"></b><small id="mOnd"></small></button></div></div>
 <div class="card"><h3 id="t_m"></h3><div class="medals" id="medals"></div></div>
 <div class="cols"><div class="card"><h3 id="t_c"></h3><div id="certs"></div></div><div class="card"><h3 id="t_r"></h3><div class="tabs" id="rtabs"></div><div id="ranks"></div></div></div>
 <div class="card"><h3 id="t_b"></h3><div class="badges" id="badges"></div></div>
 <div class="cols"><div class="card"><h3 id="t_s"></h3><div id="sets"></div></div><div class="card"><h3 id="t_h"></h3><ul class="how" id="how"></ul></div></div>
 <div class="card tip" id="tip"></div>
 </div></div>
+<div id="onl" class="scr"><div class="wrap">
+<div class="bar"><div class="brand" id="o_t"></div><button id="o_b" class="ghost"></button></div>
+<div class="card"><h3 id="o_i"></h3><div class="bar"><b id="o_id" style="font-size:26px;letter-spacing:3px;color:var(--ac)"></b><button id="o_cp" class="ghost"></button></div><p class="hint" id="o_ih"></p></div>
+<div id="o_main" class="wrap" style="max-width:none">
+<div class="card"><h3 id="o_nt"></h3><div class="opt" id="o_n"></div><h3 id="o_wt" style="margin-top:6px"></h3><div class="opt" id="o_w"></div></div>
+<div class="card"><h3 id="o_rt"></h3><p class="hint" id="o_rh" style="margin:0 0 10px"></p><button id="o_r" class="big"></button></div>
+<div class="card"><h3 id="o_ft"></h3><div id="o_fi"></div><p class="hint" id="o_fh" style="margin:0 0 10px"></p><button id="o_f" class="big"></button></div>
+</div>
+<div class="card" id="o_lob" style="display:none"><h3 id="o_lt"></h3><div id="o_pl"></div><button id="o_c" class="ghost" style="margin-top:8px"></button></div>
+<div id="o_e" class="err"></div>
+</div></div>
+<div id="lb"></div>
 <div id="certv" class="scr"><div class="cert" id="certc"></div><div style="text-align:center;margin-top:16px"><button id="certx" class="ghost"></button></div></div>
 <button id="homeB"></button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const T=THREE,$=id=>document.getElementById(id);
 let lang='hi',SND=true,TILT='aim';try{lang=localStorage.getItem('si_lang')||'hi'}catch(e){}
@@ -221,7 +239,7 @@ function snd(x){try{const a=ac(),d=Math.hypot(x-P.position.x,.9-P.position.z),v=
  const b=a.createBuffer(1,a.sampleRate*.1,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*Math.exp(-i/(a.sampleRate*.012))+Math.sin(i*.04)*Math.exp(-i/(a.sampleRate*.02))*.6;
  const s=a.createBufferSource(),g=a.createGain(),f=a.createBiquadFilter();s.buffer=b;f.type='lowpass';f.frequency.value=2800;g.gain.value=v;s.connect(f);f.connect(g);
  if(a.createStereoPanner){const pn=a.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,(x-P.position.x)/14));g.connect(pn);pn.connect(a.destination)}else g.connect(a.destination);s.start()}catch(e){}}
-const PB=[{n:'MORINI',g:0x6b3a1f,b:0x151515,c:0xbfc3c7},{n:'STEYR',g:0x1d4fa3,b:0x101216,c:0xa8adb2},{n:'PARDINI',g:0xd9822b,b:0x0c0c0c,c:0x2a2a2a}];
+const PB=[{n:'MODEL A',g:0x6b3a1f,b:0x151515,c:0xbfc3c7},{n:'MODEL B',g:0x1d4fa3,b:0x101216,c:0xa8adb2},{n:'MODEL C',g:0xd9822b,b:0x0c0c0c,c:0x2a2a2a}];
 function pistol(k){const d=PB[k],g=new T.Group(),mk=(geo,c,x,y,z)=>{const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,roughness:.4,metalness:.5}));m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
  mk(new T.BoxGeometry(.04,.3,.05),d.b,0,-.78,0);mk(new T.CylinderGeometry(.017,.017,.2,8),d.c,0,-.76,-.045);mk(new T.BoxGeometry(.045,.09,.1),d.g,0,-.66,-.07).rotation.x=.3;mk(new T.BoxGeometry(.012,.02,.02),d.b,0,-.9,.035);mk(new T.BoxGeometry(.012,.02,.02),d.b,0,-.68,.035);return g}
 [0,4,8,11,2,6,10,13].forEach((i,k)=>{const p=pistol(k%3);p.rotation.order='YXZ';p.rotation.set(-Math.PI/2,Math.PI,0);p.position.set(LX(i)+(k<4?0:.55),1.03,.7);sc.add(p)});
@@ -240,7 +258,7 @@ for(let k=0;k<5;k++){const x=-5+2*k;box(.5,.06,.5,0x4a3426,x,.45,4.8);box(.5,.5,
 const coach=put(person({shirt:0xffffff,pants:0x1f2430,name:'Coach'}),3,2.4,0);
 put(person({shirt:0x3b5f9e,pants:0x222,long:1,hair:0x1a1010,sit:1,name:'Coach'}),-12.3,6.1,0).position.y=.05;
 // player: black tee, sunglasses, beard (from photo)
-const P=person({shirt:0x141414,pants:0xf0f0f0,skin:0xc99a73,hair:0x0d0d0d,pl:1,name:'Sahaj'});P.position.set(0,3.12,27);sc.add(P);
+const P=person({shirt:0x141414,pants:0xf0f0f0,skin:0xc99a73,hair:0x0d0d0d,pl:1});P.position.set(0,3.12,27);sc.add(P);
 // ---- controls
 const keys={};let aim=-1,started=false,cy=0,jx=0,jy=0,shots=[],total=0;
 const msg=t=>{$('msg').textContent=t};
@@ -285,9 +303,9 @@ function pick2(){menu(L('लेन ','Lane ')+(aim+1)+' • '+(wp=='p'?L('🔫 �
 function go(n){MN=n;mc=0;mt=0;lastS='-';ser=[];ssum=0;shots=[];st=1;$('menu').style.display='none';$('sight').style.display=$('fireB').style.display='block';msg(wp=='p'?'पिस्टल: आगे की पोस्ट के ऊपर काले गोले का निचला किनारा रखिए, फिर FIRE':'राइफ़ल: काले गोले को आगे वाली रिंग के बीच लाइए, फिर FIRE')}
 function fire(){if(aim<0||st!=1)return;
  const d=Math.hypot(sx,sy);let s=Math.max(0,10.9-d/(wp=='p'?10.2:5.1));s=aim<2?Math.round(s*10)/10:Math.floor(s);
- shots.push({x:sx,y:sy});mc++;mt=Math.round((mt+s)*10)/10;ssum=Math.round((ssum+s)*10)/10;lastS=s;beep();
+ shots.push({x:sx,y:sy});mc++;mt=Math.round((mt+s)*10)/10;ssum=Math.round((ssum+s)*10)/10;lastS=s;beep();if(ON&&ON.started)onlineShot();
  if(mc%10==0){ser.push(ssum);msg(L('सीरीज़ '+ser.length+' पूरी: ','Series '+ser.length+' done: ')+ssum);ssum=0;shots=[]}
- if(mc>=MN){recordMatch();st=2;$('sight').style.display=$('fireB').style.display='none';msg('');menu(L('मैच पूरा! कुल ','Match complete! Total ')+mt+' / '+(aim<2?(MN*10.9).toFixed(1):MN*10)+'  ('+ser.join(' + ')+')',[[L('फिर खेलें','Play again'),pick1],[L('🏠 होम पेज','🏠 Home'),goHome]])}}
+ if(mc>=MN){recordMatch();st=2;if(ON&&ON.started){onlineDone();return}$('sight').style.display=$('fireB').style.display='none';msg('');menu(L('मैच पूरा! कुल ','Match complete! Total ')+mt+' / '+(aim<2?(MN*10.9).toFixed(1):MN*10)+'  ('+ser.join(' + ')+')',[[L('फिर खेलें','Play again'),pick1],[L('🏠 होम पेज','🏠 Home'),goHome]])}}
 const hudT=()=>`<b>${L('लेन ','Lane ')}${aim+1}${aim<2?' • EST':''}</b> • ${wp=='p'?L('पिस्टल','Pistol'):L('राइफ़ल','Rifle')} ${MN} ${L('शॉट','shots')} • ${L('शॉट','Shot')} ${mc}/${MN} • ${L('अंतिम','Last')}: ${lastS} • ${L('कुल','Total')}: ${mt}`;
 function drawSight(t){if(st!=1)return;const p=wp=='p',a=(p?45:26)*(.65+.35*Math.sin(t*.8));
  sx=Math.sin(t*1.3)*a+Math.sin(t*2.9)*a*.35;sy=Math.cos(t*1.7)*a*.8+Math.sin(t*3.3)*a*.3;
@@ -329,7 +347,7 @@ function drawSight(t){const lw=st>=3&&st<=6;$('shotv').style.display=(st==1||lw)
   ACX=tH?acx:c16(tox*.12);ACY=tH?acy:c16(toy*.12);
   const f=Math.min(1,dt*2.5);ox+=(hx-ox)*f;oy+=(hy-oy)*f;
  const p=wp=='p',a=p?12:7,k=p?1.41:2;SK=k;
- sx=ox+Math.sin(t*1.3)*a*.8+Math.sin(t*3.1)*a*.35+Math.sin(t*.4)*a;sy=oy+Math.cos(t*1.7)*a*.7+Math.sin(t*3.7)*a*.3+Math.sin(t*1.15)*a*1.1;
+ sx=ox;sy=oy;
  tg.setTransform(2,0,0,2,0,0);tg.fillStyle='#cfd4d8';tg.fillRect(0,0,220,220);tgt(tg,110-sx,(p?140-29.75*k:110)-sy,k,p);
  sg.setTransform(1,0,0,1,0,0);sg.clearRect(0,0,440,440);
  if(sg.filter!==undefined){sg.filter='blur('+(p?5:2.5)+'px)';sg.drawImage(tgc,0,0);sg.filter='none'}
@@ -350,13 +368,13 @@ function drawSight(t){const lw=st>=3&&st<=6;$('shotv').style.display=(st==1||lw)
   ACX=tH?acx:c16(tox*.12);ACY=tH?acy:c16(toy*.12);
   const f=Math.min(1,dt*2.5);ox+=(hx-ox)*f;oy+=(hy-oy)*f;
  const p=wp=='p',a=p?12:7,k=p?1.41:2;SK=k;
- sx=ox+Math.sin(t*1.3)*a*.8+Math.sin(t*3.1)*a*.35+Math.sin(t*.4)*a;sy=oy+Math.cos(t*1.7)*a*.7+Math.sin(t*3.7)*a*.3+Math.sin(t*1.15)*a*1.1;
+ sx=ox;sy=oy;
  tg.setTransform(2,0,0,2,0,0);tg.fillStyle='#cfd4d8';tg.fillRect(0,0,220,220);if(p)tgt(tg,110,140-29.75*k,k,p);else rifleTgt(tg);
  sg.setTransform(1,0,0,1,0,0);sg.clearRect(0,0,440,440);
  if(sg.filter!==undefined){sg.filter='blur('+(p?5:2.5)+'px)';sg.drawImage(tgc,0,0);sg.filter='none'}
  else{sg.globalAlpha=.13;for(let i=0;i<8;i++){const q=i*.785;sg.drawImage(tgc,Math.cos(q)*5,Math.sin(q)*5)}sg.globalAlpha=1}
  sg.setTransform(2,0,0,2,0,0);
- if(p){const dX=Math.sin(t*.9)*4.5+Math.sin(t*2.3+1)*1.8,dY=Math.sin(t*.7+1)*3.5+Math.sin(t*1.9)*1.3;FX=dX+ACX;FY=dY+ACY;ASX=FX*1.3;ASY=FY*1.8;
+ if(p){const dX=0,dY=0;FX=dX+ACX;FY=dY+ACY;ASX=FX*1.3;ASY=FY*1.8;
   sg.save();sg.translate(sx,sy);sg.translate(110,200);sg.rotate(sx*.0012);sg.translate(-110,-200);
   const hg=sg.createLinearGradient(0,200,0,262);hg.addColorStop(0,'#d6a074');hg.addColorStop(1,'#9c6a46');sg.fillStyle=hg;sg.beginPath();sg.ellipse(110,262,150,62,0,0,7);sg.fill();
   sg.strokeStyle='#8a5c3c';sg.lineWidth=1.5;[50,85,135,170].forEach(x=>{sg.beginPath();sg.moveTo(x,214);sg.lineTo(x+(x<110?-3:3),234);sg.stroke()});
@@ -410,7 +428,7 @@ const saveUsers=u=>store.set('si_users',JSON.stringify(u));
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 try{const q=JSON.parse(store.get('si_set')||'{}');if(q.snd===false)SND=false;if(q.tilt)TILT=q.tilt}catch(e){}
 const saveSet=()=>store.set('si_set',JSON.stringify({snd:SND,tilt:TILT}));
-function show(id){['auth','home','certv'].forEach(k=>{if(k!=id&&!(id=='certv'&&k=='home'))$(k).style.display='none'});$(id).style.display='block'}
+function show(id){['auth','home','certv','onl'].forEach(k=>{if(k!=id&&!(id=='certv'&&k=='home'))$(k).style.display='none'});$(id).style.display='block'}
 function showAuth(){ME=null;$('homeB').style.display='none';$('un').value=store.get('si_last')||'';$('up').value='';$('ae').textContent='';show('auth')}
 function signIn(){const n=$('un').value.trim().replace(/\s+/g,' '),p=$('up').value.trim();
  if(n.length<2){$('ae').textContent=L('कृपया अपना नाम लिखें','Please enter your name');return}
@@ -423,6 +441,7 @@ $('lo').onclick=showAuth;
 function setWp(w){wp=w;$('wpP').classList.toggle('on',w=='p');$('wpR').classList.toggle('on',w=='r')}
 $('wpP').onclick=()=>setWp('p');$('wpR').onclick=()=>setWp('r');
 function goHome(){if(!ME){showAuth();return}
+   onlineLeave();$('lb').style.display='none';
  if(started||aim>=0)leave();started=false;$('homeB').style.display='none';
  setWp(wp);renderHome();show('home')}
 $('play').onclick=()=>{refreshOffice();$('home').style.display='none';started=true;$('homeB').style.display='block';msg(L('सीढ़ियाँ उतरकर रेंज में जाइए ⬇','Go down the stairs to the range ⬇'))};
@@ -438,7 +457,7 @@ function recordMatch(){if(!ME)return;const U=users(),u=U[ME];if(!u)return;const 
 const fd=t=>new Date(t).toLocaleDateString(lang=='hi'?'hi-IN':'en-IN',{day:'numeric',month:'short',year:'numeric'});
 function stats(u){const m=u.matches,n=m.length;return{n,shots:m.reduce((a,x)=>a+x.n,0),best:n?Math.max(...m.map(x=>x.p)):0,avg:n?Math.round(m.reduce((a,x)=>a+x.p,0)/n*10)/10:0}}
 function board(U,w){return Object.values(U).map(x=>{const ms=x.matches.filter(m=>w=='all'||m.w==w);return{name:x.name,best:ms.length?Math.max(...ms.map(m=>m.p)):0,n:ms.length}}).filter(x=>x.n).sort((a,b)=>b.best-a.best)}
-function renderHome(){const U=users(),u=U[ME];if(!u)return;const S=stats(u);
+function renderHome(){const U=users(),u=U[ME];if(!u)return;renderMode();const S=stats(u);
  $('lo').textContent=L('साइन आउट','Sign out');
  $('av').textContent=u.name.trim()[0].toUpperCase();
  $('hw').textContent=L('नमस्ते, ','Hello, ')+u.name+' 👋';
@@ -486,7 +505,8 @@ function rifleTgt(c){c.fillStyle='#b4b8bb';c.fillRect(0,0,220,220);c.fillStyle='
  c.fillStyle='#0b0b0b';c.beginPath();c.arc(110,110,4,0,7);c.fill();c.fillRect(76,109.2,15,1.6);c.fillRect(129,109.2,15,1.6)}
 
 // ---- office wall: this player's certificates & medals
-function refreshOffice(){while(OFFG.children.length)OFFG.remove(OFFG.children[0]);
+function setPName(){if(P.nmS){P.remove(P.nmS);P.nmS=null}let n='';try{n=ME?users()[ME].name:''}catch(e){}if(!n)return;lab(n,P,2.15);P.nmS=P.children[P.children.length-1]}
+function refreshOffice(){setPName();while(OFFG.children.length)OFFG.remove(OFFG.children[0]);
  let u=null;try{u=ME?users()[ME]:null}catch(e){}
  const nm=u?u.name.toUpperCase().slice(0,18):'SHOTARENA',ms=u?u.matches:[];
  const gr=p=>p>=90?0:p>=80?1:p>=70?2:-1,GN=['GOLD MEDAL','SILVER MEDAL','BRONZE MEDAL','PARTICIPATION'];
@@ -512,4 +532,76 @@ function applyLang(){document.documentElement.lang=lang;
  if(ME&&$('home').style.display=='block')renderHome()}
 applyLang();refreshOffice();
 cam.position.set(0,5.2,31);cam.lookAt(0,4,22);requestAnimationFrame(loop);
+
+// ================= ONLINE / OFFLINE MODES =================
+let FS=null,ON=null,ROOM=null,ONN=2,MEID='',MYN='';
+try{firebase.initializeApp({apiKey:"AIzaSyDNtMO6NA4274-H5QGDdDhw9sNy-E0RjD4",authDomain:"shotarena-3d85b.firebaseapp.com",projectId:"shotarena-3d85b",storageBucket:"shotarena-3d85b.firebasestorage.app",messagingSenderId:"478259178062",appId:"1:478259178062:web:7024488601f78b6129f11f"});FS=firebase.firestore()}catch(e){}
+const OM=10; // shots per online match
+function renderMode(){$('m_t').textContent=L('🎮 खेलने का मोड','🎮 Game mode');
+ $('mOffn').textContent=L('ऑफ़लाइन','Offline');$('mOffd').textContent=L('अकेले प्रैक्टिस','Practice alone');
+ $('mOnn').textContent=L('ऑनलाइन','Online');$('mOnd').textContent=L('दोस्तों / रैंडम के साथ','Friends / random')}
+$('mOff').onclick=()=>$('play').onclick();
+$('mOn').onclick=openOnl;
+function myId(){const U=users(),u=U[ME];if(!u.uid){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let x='';for(let i=0;i<6;i++)x+=A[Math.floor(Math.random()*A.length)];u.uid=x;saveUsers(U)}MEID=u.uid;MYN=u.name;return MEID}
+const oerr=t=>{$('o_e').textContent=t||''};
+function openOnl(){myId();oerr('');renderOnl();show('onl')}
+function renderOnl(){
+ $('o_t').textContent='🌐 '+L('ऑनलाइन','Online');$('o_b').textContent=L('← होम','← Home');$('o_b').onclick=()=>{onlineLeave();goHome()};
+ $('o_i').textContent=L('आपकी यूज़र आईडी','Your User ID');$('o_id').textContent=MEID;
+ $('o_cp').textContent=L('कॉपी','Copy');$('o_cp').onclick=()=>{try{navigator.clipboard.writeText(MEID)}catch(e){}};
+ $('o_ih').textContent=L('अपनी आईडी दोस्त को बताइए और उसकी आईडी नीचे डालिए — दोनों एक ही रूम में आ जाएँगे।','Share your ID with your friend and enter theirs below — you will land in the same room.');
+ $('o_nt').textContent=L('रूम में कितने खिलाड़ी?','Players in the room?');
+ $('o_n').innerHTML='';[2,3,4].forEach(n=>{const b=document.createElement('button');b.textContent=n+' '+L('खिलाड़ी','players');b.className=n==ONN?'on':'';b.onclick=()=>{ONN=n;renderOnl()};$('o_n').appendChild(b)});
+ $('o_wt').textContent=L('हथियार','Weapon');$('o_w').innerHTML='';
+ [['p',L('🔫 पिस्टल','🔫 Pistol')],['r',L('🎯 राइफ़ल','🎯 Rifle')]].forEach(([w,t])=>{const b=document.createElement('button');b.textContent=t;b.className=w==wp?'on':'';b.onclick=()=>{setWp(w);renderOnl()};$('o_w').appendChild(b)});
+ $('o_rt').textContent=L('🎲 रैंडम खिलाड़ियों के साथ','🎲 Play with random players');
+ $('o_rh').textContent=L('अभी '+ONN+' खिलाड़ी वाला रूम ढूँढेंगे और पूरा होते ही मैच शुरू।','We find a '+ONN+'-player room and start as soon as it is full.');
+ $('o_r').textContent=L('रैंडम मैच ढूँढें','Find random match');$('o_r').onclick=randomJoin;
+ $('o_ft').textContent=L('👥 दोस्तों के साथ','👥 Play with friends');
+ const old=[...$('o_fi').querySelectorAll('input')].map(i=>i.value);$('o_fi').innerHTML='';
+ for(let i=0;i<ONN-1;i++){const e=document.createElement('input');e.className='inp';e.maxLength=8;e.style.textTransform='uppercase';e.placeholder=L('दोस्त '+(i+1)+' की यूज़र आईडी','Friend '+(i+1)+' User ID');e.value=old[i]||'';$('o_fi').appendChild(e)}
+ $('o_fh').textContent=L('सभी खिलाड़ी एक-दूसरे की आईडी डालें (अपनी छोड़कर)।','Every player enters the other players\' IDs (not their own).');
+ $('o_f').textContent=L('दोस्तों के साथ रूम में जाएँ','Join room with friends');$('o_f').onclick=friendJoin;
+ $('o_lt').textContent=L('⏳ खिलाड़ियों का इंतज़ार…','⏳ Waiting for players…');$('o_c').textContent=L('रद्द करें','Cancel');$('o_c').onclick=()=>{onlineLeave();renderOnl()};
+ $('o_main').style.display=ON?'none':'flex';$('o_lob').style.display=ON?'block':'none'}
+async function joinRoom(ref,kind){return FS.runTransaction(async tx=>{
+ const d=await tx.get(ref);let r=d.exists?d.data():null,now=Date.now();
+ if(r){const ps=Object.values(r.p||{});if(now-r.upd>180000||(ps.length>=r.n&&ps.every(x=>x.done)))r=null}
+ if(!r)r={n:ONN,kind,wp,status:'wait',p:{},created:now};
+ if(!r.p[MEID]){if(Object.keys(r.p).length>=r.n)return false;r.p[MEID]={name:MYN,s:0,c:0,done:false}}
+ r.upd=now;if(Object.keys(r.p).length==r.n&&r.status=='wait')r.status='play';
+ tx.set(ref,r);return true})}
+async function enter(ref,kind){oerr('');
+ try{if(!FS)throw 0;if(!await joinRoom(ref,kind)){oerr(L('यह रूम भरा हुआ है','This room is full'));return}
+  ON={ref,started:false,finished:false};ROOM=null;ON.unsub=ref.onSnapshot(onSnap,()=>oerr(L('कनेक्शन टूट गया','Connection lost')));renderOnl()}
+ catch(e){ON=null;oerr(L('ऑनलाइन कनेक्शन नहीं बना — इंटरनेट और Firebase नियम (rules) जाँचें','Could not connect — check internet and Firebase rules'))}}
+async function randomJoin(){oerr('');try{if(!FS)throw 0;
+ const q=await FS.collection('rooms').where('kind','==','r').where('n','==',ONN).where('wp','==',wp).where('status','==','wait').limit(10).get();
+ for(const d of q.docs){const r=d.data();if(Date.now()-r.upd>60000||r.p[MEID])continue;if(await joinRoom(d.ref,'r')){return enter(d.ref,'r')}}
+ enter(FS.collection('rooms').doc(),'r')}catch(e){oerr(L('ऑनलाइन कनेक्शन नहीं बना — इंटरनेट और Firebase नियम (rules) जाँचें','Could not connect — check internet and Firebase rules'))}}
+function friendJoin(){const ids=[...$('o_fi').querySelectorAll('input')].map(i=>i.value.trim().toUpperCase());
+ if(ids.some(x=>x.length<4)){oerr(L('सभी दोस्तों की यूज़र आईडी डालिए','Enter every friend\'s User ID'));return}
+ if(ids.includes(MEID)||new Set(ids).size<ids.length){oerr(L('अपनी आईडी मत डालिए, और आईडी दोहराइए मत','Do not enter your own ID or repeat an ID'));return}
+ if(!FS){oerr(L('ऑनलाइन उपलब्ध नहीं','Online not available'));return}
+ enter(FS.collection('rooms').doc('f'+ONN+'_'+[MEID,...ids].sort().join('-')),'f')}
+function onSnap(s){if(!ON||!s.exists)return;ROOM=s.data();
+ if(!ON.started){if(ROOM.status=='play'){onlineBegin();return}
+  $('o_pl').innerHTML='';Object.entries(ROOM.p).forEach(([id,x])=>{const r=document.createElement('div');r.className='row'+(id==MEID?' me':'');r.textContent=x.name+' ('+id+')'+(id==MEID?' ★':'');$('o_pl').appendChild(r)});
+  const w=document.createElement('div');w.className='hint';w.textContent=Object.keys(ROOM.p).length+' / '+ROOM.n+' • '+(ROOM.wp=='p'?'🔫':'🎯');$('o_pl').appendChild(w);return}
+ renderLB();if(ON.finished)showRes()}
+function onlineBegin(){ON.started=true;setWp(ROOM.wp);$('onl').style.display='none';$('home').style.display='none';refreshOffice();started=true;$('homeB').style.display='block';
+ let l=2;for(let i=2;i<14;i++)if(!occ[i]){l=i;break}
+ aim=l;P.visible=false;P.position.set(LX(l),0,.9);cam.fov=32;cam.updateProjectionMatrix();st=0;$('sight').style.display=$('fireB').style.display='none';$('menu').style.display='none';renderLB();
+ let c=3;const t=setInterval(()=>{if(!ON){clearInterval(t);return}if(c>0)msg(String(c));else{clearInterval(t);msg('');go(OM)}c--},1000);msg(L('मैच शुरू होने वाला है…','Match starting…'))}
+function renderLB(){if(!ROOM)return;const ps=Object.entries(ROOM.p).sort((a,b)=>b[1].s-a[1].s);const e=$('lb');e.innerHTML='';
+ ps.forEach(([id,x],i)=>{const d=document.createElement('div');d.textContent=(i+1)+'. '+x.name+(id==MEID?' ★':'')+' — '+x.s+' ('+x.c+'/'+OM+')';e.appendChild(d)});e.style.display='block'}
+function onlineShot(){ON.ref.update({['p.'+MEID+'.s']:mt,['p.'+MEID+'.c']:mc,upd:Date.now()}).catch(()=>{})}
+function onlineDone(){ON.finished=true;$('sight').style.display=$('fireB').style.display='none';msg('');
+ ON.ref.update({['p.'+MEID+'.s']:mt,['p.'+MEID+'.c']:mc,['p.'+MEID+'.done']:true,upd:Date.now()}).catch(()=>{});showRes()}
+function showRes(){if(!ROOM)return;const ps=Object.entries(ROOM.p).sort((a,b)=>b[1].s-a[1].s),all=ps.every(([i,x])=>x.done);
+ menu((all?L('🏆 नतीजा','🏆 Result'):L('⏳ बाकी खिलाड़ियों का इंतज़ार…','⏳ Waiting for the others…'))+'\n'+ps.map(([id,x],i)=>(i+1)+'. '+x.name+(id==MEID?' ★':'')+' — '+x.s+(x.done?'':' ('+x.c+'/'+OM+')')).join('\n'),[[L('🏠 होम पेज','🏠 Home'),goHome]])}
+function onlineLeave(){if(!ON)return;const o=ON;ON=null;try{o.unsub&&o.unsub()}catch(e){}
+ if(o.started&&!o.finished)o.ref.update({['p.'+MEID+'.done']:true}).catch(()=>{});
+ else if(!o.started)FS.runTransaction(async tx=>{const d=await tx.get(o.ref);if(!d.exists)return;const r=d.data();if(r.status!='wait')return;delete r.p[MEID];if(Object.keys(r.p).length)tx.set(o.ref,r);else tx.delete(o.ref)}).catch(()=>{});
+ $('lb').style.display='none'}
 </script></body></html>
