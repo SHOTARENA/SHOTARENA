@@ -78,11 +78,11 @@ canvas{display:block}
 <div id="auth" class="scr"><div class="wrap narrow">
 <div><div class="lg"></div></div>
 <div class="logo">🎯</div><h1>SHOTARENA</h1><p id="atag" style="margin:0;opacity:.8"></p>
-<div class="card"><input id="un" class="inp" autocomplete="username" maxlength="24"><input id="up" class="inp" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12"><div id="ae" class="err"></div><button id="si" class="big"></button><p id="ahint" class="hint"></p></div>
+<div class="card"><input id="un" class="inp" autocomplete="username" maxlength="24"><input id="up" class="inp" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12"><input id="urf" class="inp" maxlength="8" autocomplete="off" style="text-transform:uppercase"><div id="ae" class="err"></div><button id="si" class="big"></button><p id="ahint" class="hint"></p></div>
 </div></div>
 <div id="home" class="scr"><div class="wrap">
 <div class="bar"><div class="brand">🎯 SHOTARENA</div><div class="barr"><div class="lg"></div><button id="lo" class="ghost"></button></div></div>
-<div class="card hero"><div class="av" id="av"></div><div class="hinfo"><div class="hw" id="hw"></div><div class="hl" id="hl"></div><div class="xp"><i id="xpb"></i></div></div></div>
+<div class="card hero"><div class="av" id="av"></div><div class="hinfo"><div class="hw" id="hw"></div><div class="hl" id="hl"></div><div class="xp"><i id="xpb"></i></div><div id="coinb" style="margin-top:6px;font-weight:700;color:var(--ac)">🪙 —</div></div></div>
 <div class="stats" id="stats"></div>
 <div class="card"><h3 id="t_w"></h3><div class="wp"><button id="wpP"><span class="ic">🔫</span><b id="wpPn"></b><small id="wpPd"></small></button><button id="wpR"><span class="ic">🎯</span><b id="wpRn"></b><small id="wpRd"></small></button></div><button id="play" class="big" style="margin-top:14px"></button></div>
 <div class="card"><h3 id="m_t"></h3><div class="wp"><button id="mOff"><span class="ic">📴</span><b id="mOffn"></b><small id="mOffd"></small></button><button id="mOn"><span class="ic">🌐</span><b id="mOnn"></b><small id="mOnd"></small></button></div></div>
@@ -323,7 +323,7 @@ function drawSight(t){if(st!=1)return;const p=wp=='p',a=(p?45:26)*(.65+.35*Math.
  if(p){sg.beginPath();sg.moveTo(0,165);sg.lineTo(80,165);sg.lineTo(80,190);sg.lineTo(140,190);sg.lineTo(140,165);sg.lineTo(220,165);sg.lineTo(220,220);sg.lineTo(0,220);sg.fill();sg.fillRect(103,140,14,50)}
  else{sg.beginPath();sg.rect(0,0,220,220);sg.arc(110,110,92,0,7,true);sg.fill();sg.strokeStyle='#111';sg.lineWidth=5;sg.beginPath();sg.arc(110,110,38,0,7);sg.stroke()}}
 const tgc=document.createElement('canvas');tgc.width=tgc.height=440;const tg=tgc.getContext('2d'),sm=$('shotv').getContext('2d');
-let ox=0,oy=0,tox=0,toy=0,b0=null,g0=null,px=0,py=0,SK=1.41,acx=0,acy=0,hbx=0,hby=0,ACX=0,ACY=0,FX=0,FY=0,ASX=0,ASY=0,RX=0;const cl=v=>Math.max(-140,Math.min(140,v));
+let ox=0,oy=0,tox=0,toy=0,b0=null,g0=null,px=0,py=0,SK=1.41,acx=0,acy=0,hbx=0,hby=0,ACX=0,ACY=0,FX=0,FY=0,ASX=0,ASY=0,RX=0,SWX=0,SWY=0;const SWAY=1; /* हाथ के हिलने की मात्रा: 0=बंद, 1=सामान्य, 1.5=ज़्यादा */ const cl=v=>Math.max(-140,Math.min(140,v));
 addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;if(b0==null){b0=e.beta;g0=e.gamma}tox=cl((e.gamma-g0)*8);toy=cl((e.beta-b0)*8)});
 addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY});
 addEventListener('pointermove',e=>{if(st==1&&e.buttons&&e.pointerId!=jid){tox=cl(tox+(e.clientX-px)*.5);toy=cl(toy+(e.clientY-py)*.5);px=e.clientX;py=e.clientY}});
@@ -336,12 +336,12 @@ function go(n){MN=n;mc=0;mt=0;lastS='-';ser=[];ssum=0;shots=[];st=1;ox=oy=tox=to
  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}
  $('menu').style.display='none';$('sight').style.display='block';loaded=true;setAct();
  msg(goMsg())}
-function fire(){if(aim<0||st!=1||!loaded)return;loaded=false;const p=wp=='p',k=SK,sp=p?8:2.5,d=Math.max(0,Math.hypot(sx+ASX,sy+ASY)/k-2.25);
+function fire(){if(aim<0||st!=1||!loaded)return;loaded=false;const p=wp=='p',k=SK,sp=p?8:2.5,d=Math.max(0,Math.hypot(sx+ASX+SWX,sy+ASY+SWY)/k-2.25);
  let s=Math.max(0,10.9-d/sp);s=aim<2?Math.round(s*10)/10:Math.floor(s);
- shots.push({x:(sx+ASX)/k,y:(sy+ASY)/k});mc++;mt=Math.round((mt+s)*10)/10;ssum=Math.round((ssum+s)*10)/10;lastS=s;beep();oy-=p?16:7;
+ shots.push({x:(sx+ASX+SWX)/k,y:(sy+ASY+SWY)/k});mc++;mt=Math.round((mt+s)*10)/10;ssum=Math.round((ssum+s)*10)/10;lastS=s;beep();if(ON&&ON.started)onlineShot();oy-=p?16:7;
  if(mc%10==0){ser.push(ssum);msg(L('सीरीज़ '+ser.length+' पूरी: ','Series '+ser.length+' done: ')+ssum);ssum=0;shots=[]}
  if(mc<MN){st=3;setAct();if(mc%10)msg(L('शॉट: ','Shot: ')+s+L(' — अब बंदूक नीचे रखिए ⬇',' — now lower the gun ⬇'))}
-  if(mc>=MN){recordMatch();st=2;$('sight').style.display=$('fireB').style.display=$('shotv').style.display='none';msg('');menu(L('मैच पूरा! कुल ','Match complete! Total ')+mt+' / '+(aim<2?(MN*10.9).toFixed(1):MN*10)+'  ('+ser.join(' + ')+')',[[L('फिर खेलें','Play again'),pick1],[L('🏠 होम पेज','🏠 Home'),goHome]])}}
+  if(mc>=MN){recordMatch();st=2;if(ON&&ON.started){onlineDone();return}$('sight').style.display=$('fireB').style.display=$('shotv').style.display='none';msg('');menu(L('मैच पूरा! कुल ','Match complete! Total ')+mt+' / '+(aim<2?(MN*10.9).toFixed(1):MN*10)+'  ('+ser.join(' + ')+')',[[L('फिर खेलें','Play again'),pick1],[L('🏠 होम पेज','🏠 Home'),goHome]])}}
 function drawSight(t){const lw=st>=3&&st<=6;$('shotv').style.display=(st==1||lw)?'block':'none';if(lw){$('sight').style.display='none';drawShotView();return}if(st!=1)return;$('sight').style.display='block';
  const dt=Math.min(.05,t-(drawSight.p||t));drawSight.p=t;
  if(keys.ArrowLeft)tox=cl(tox-dt*70);if(keys.ArrowRight)tox=cl(tox+dt*70);if(keys.ArrowUp)toy=cl(toy-dt*70);if(keys.ArrowDown)toy=cl(toy+dt*70);
@@ -380,7 +380,8 @@ function drawSight(t){const lw=st>=3&&st<=7;$('shotv').style.display=(st==1||lw)
  else{sg.globalAlpha=.13;for(let i=0;i<8;i++){const q=i*.785;sg.drawImage(tgc,Math.cos(q)*5,Math.sin(q)*5)}sg.globalAlpha=1}
  sg.setTransform(2,0,0,2,0,0);
  if(p){RX=ACX;FX=-RX;FY=ACY;ASX=FX*1.3;ASY=FY*1.8;
-  sg.save();sg.translate(sx,sy);sg.translate(110,200);sg.rotate(sx*.0012);sg.translate(-110,-200);
+  {const w=SWAY,tm=t;SWX=w*(4.4*Math.sin(tm*1.15)+2*Math.sin(tm*2.7+1.3)+.6*Math.sin(tm*7.3+.4));SWY=w*(3*Math.sin(tm*.85+.6)+1.6*Math.sin(tm*2.1+2.2)+1.8*Math.sin(tm*1.55))}
+  sg.save();sg.translate(sx+SWX,sy+SWY);sg.translate(110,200);sg.rotate(sx*.0012+SWX*.0045);sg.translate(-110,-200);
   const hg=sg.createLinearGradient(0,200,0,262);hg.addColorStop(0,'#d6a074');hg.addColorStop(1,'#9c6a46');sg.fillStyle=hg;sg.beginPath();sg.ellipse(110,262,150,62,0,0,7);sg.fill();
   sg.strokeStyle='#8a5c3c';sg.lineWidth=1.5;[50,85,135,170].forEach(x=>{sg.beginPath();sg.moveTo(x,214);sg.lineTo(x+(x<110?-3:3),234);sg.stroke()});
   const rg=sg.createLinearGradient(0,140,0,208);rg.addColorStop(0,'#141416');rg.addColorStop(1,'#050506');sg.fillStyle=rg;
@@ -389,7 +390,7 @@ function drawSight(t){const lw=st>=3&&st<=7;$('shotv').style.display=(st==1||lw)
   sg.fillStyle='#34343a';sg.fillRect(40,140,62+RX,1.2);sg.fillRect(118+RX,140,62-RX,1.2);sg.fillRect(106,140+FY,8,1.2);
   sg.restore();
   const ok1=Math.abs(FX)<1.6&&Math.abs(FY)<1.6,ok2=Math.abs(FX)<4&&Math.abs(FY)<4;sg.fillStyle=ok1?'#3ddc84':ok2?'#f2c230':'#ff5a4f';sg.font='bold 9px sans-serif';sg.textAlign='left';sg.fillText((ok1?'✓ ':'')+L('साइट अलाइन','SIGHT ALIGN'),6,12)}
-  else{ASX=ASY=0;sg.save();sg.translate(sx,sy);
+  else{ASX=ASY=0;SWX=SWY=0;sg.save();sg.translate(sx,sy);
    sg.shadowColor='#0009';sg.shadowBlur=4;sg.strokeStyle='#2b2b31';sg.lineWidth=13;sg.beginPath();sg.arc(110,110,45,0,7);sg.stroke();sg.shadowBlur=0;
    const sd=sg.createLinearGradient(103,0,117,0);sd.addColorStop(0,'#101013');sd.addColorStop(.5,'#34343b');sd.addColorStop(1,'#101013');sg.fillStyle=sd;sg.fillRect(103,152,14,90);sg.restore();
    sg.save();sg.shadowColor='#17171b';sg.shadowBlur=30;sg.fillStyle='#17171b';sg.beginPath();sg.rect(-30,-30,280,280);sg.arc(110,110,94,0,Math.PI*2,true);sg.fill();sg.restore()}
@@ -434,12 +435,12 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 try{const q=JSON.parse(store.get('si_set')||'{}');if(q.snd===false)SND=false;if(q.tilt)TILT=q.tilt}catch(e){}
 const saveSet=()=>store.set('si_set',JSON.stringify({snd:SND,tilt:TILT}));
 function show(id){['auth','home','certv','onl'].forEach(k=>{if(k!=id&&!(id=='certv'&&k=='home'))$(k).style.display='none'});$(id).style.display='block'}
-function showAuth(){ME=null;$('homeB').style.display='none';$('un').value=store.get('si_last')||'';$('up').value='';$('ae').textContent='';show('auth')}
+function showAuth(){ME=null;walletOff();$('homeB').style.display='none';$('un').value=store.get('si_last')||'';$('up').value='';$('ae').textContent='';show('auth')}
 function signIn(){const n=$('un').value.trim().replace(/\s+/g,' '),p=$('up').value.trim();
  if(n.length<2){$('ae').textContent=L('कृपया अपना नाम लिखें','Please enter your name');return}
  if(!/^\d{4,12}$/.test(p)){$('ae').textContent=L('पिन में कम से कम 4 अंक (सिर्फ़ नंबर) होने चाहिए','PIN must be at least 4 digits (numbers only)');return}
  const U=users(),k=n.toLowerCase();
- if(U[k]){if(U[k].pin!==p){$('ae').textContent=L('पिन गलत है','Wrong PIN');return}}else{U[k]={name:n,pin:p,matches:[]};saveUsers(U)}
+ if(U[k]){if(U[k].pin!==p){$('ae').textContent=L('पिन गलत है','Wrong PIN');return}}else{U[k]={name:n,pin:p,matches:[],refBy:($('urf').value||'').trim().toUpperCase()};saveUsers(U)}
  ME=k;store.set('si_last',U[k].name);goHome()}
 $('si').onclick=signIn;$('up').addEventListener('keydown',e=>{if(e.key=='Enter')signIn()});$('un').addEventListener('keydown',e=>{if(e.key=='Enter')$('up').focus()});
 $('lo').onclick=showAuth;
@@ -448,7 +449,7 @@ $('wpP').onclick=()=>setWp('p');$('wpR').onclick=()=>setWp('r');
 function goHome(){if(!ME){showAuth();return}
    onlineLeave();$('lb').style.display='none';$('gunA').style.display='none';
  if(started||aim>=0)leave();started=false;$('homeB').style.display='none';
- setWp(wp);renderHome();show('home')}
+ setWp(wp);renderHome();show('home');walletInit()}
 $('play').onclick=()=>{refreshOffice();$('home').style.display='none';started=true;$('homeB').style.display='block';msg(L('सीढ़ियाँ उतरकर रेंज में जाइए ⬇','Go down the stairs to the range ⬇'))};
 $('homeB').onclick=goHome;
 function goMsg(){const p=wp=='p',tA=TILT=='aim';
@@ -530,7 +531,7 @@ function applyLang(){document.documentElement.lang=lang;
  $('ip2').innerHTML=L('चलना: WASD / जॉयस्टिक • देखना: स्क्रीन ड्रैग<br>खाली लेन पर AIM (F) → 40/60 शॉट मैच → साइट मिलाकर FIRE (Space)','Move: WASD / joystick • Look: drag the screen<br>AIM (F) at an empty lane → 40/60-shot match → align sights and FIRE (Space)');
  $('go').textContent=L('ऐप खोलें','Open App');$('mx').textContent=L('बाहर निकलें','Exit');
  document.querySelectorAll('.lg').forEach(g=>{g.innerHTML='';[['hi','हिन्दी'],['en','English']].forEach(([c,n])=>{const b=document.createElement('button');b.textContent=n;b.className=c==lang?'on':'';b.onclick=()=>setLang(c);g.appendChild(b)})});
- $('atag').textContent=L('साइन इन करें','Sign in');$('un').placeholder=L('आपका नाम','Your name');$('up').placeholder=L('पिन (कम से कम 4 अंक)','PIN (at least 4 digits)');$('si').textContent=L('साइन इन','Sign in');
+ $('atag').textContent=L('साइन इन करें','Sign in');$('un').placeholder=L('आपका नाम','Your name');$('urf').placeholder=L('नया खाता? दोस्त की आईडी (अगर है)','New account? Friend\'s ID (optional)');$('up').placeholder=L('पिन (कम से कम 4 अंक)','PIN (at least 4 digits)');$('si').textContent=L('साइन इन','Sign in');
  $('ahint').textContent=L('नया खिलाड़ी? बस नाम और पिन डालें — खाता अपने-आप बन जाएगा।','New player? Just enter a name and PIN — your account is created automatically.');
  $('certx').textContent=L('बंद करें','Close');$('homeB').textContent='🏠 '+L('होम','Home');$('ae').textContent='';
  if(ME&&$('home').style.display=='block')renderHome()}
@@ -549,7 +550,7 @@ $('mOn').onclick=openOnl;
 function myId(){const U=users(),u=U[ME];if(!u.uid){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let x='';for(let i=0;i<6;i++)x+=A[Math.floor(Math.random()*A.length)];u.uid=x;saveUsers(U)}MEID=u.uid;MYN=u.name;return MEID}
 const oerr=t=>{$('o_e').textContent=t||''};
 function openOnl(){myId();oerr('');renderOnl();show('onl')}
-function renderOnl(){
+function renderOnl(){setTimeout(coinInfo,0);
  $('o_t').textContent='🌐 '+L('ऑनलाइन','Online');$('o_b').textContent=L('← होम','← Home');$('o_b').onclick=()=>{onlineLeave();goHome()};
  $('o_i').textContent=L('आपकी यूज़र आईडी','Your User ID');$('o_id').textContent=MEID;
  $('o_cp').textContent=L('कॉपी','Copy');$('o_cp').onclick=()=>{try{navigator.clipboard.writeText(MEID)}catch(e){}};
@@ -579,11 +580,11 @@ async function enter(ref,kind){oerr('');
  try{if(!FS)throw 0;if(!await joinRoom(ref,kind)){oerr(L('यह रूम भरा हुआ है','This room is full'));return}
   ON={ref,started:false,finished:false};ROOM=null;ON.unsub=ref.onSnapshot(onSnap,()=>oerr(L('कनेक्शन टूट गया','Connection lost')));renderOnl()}
  catch(e){ON=null;oerr(L('ऑनलाइन कनेक्शन नहीं बना — इंटरनेट और Firebase नियम (rules) जाँचें','Could not connect — check internet and Firebase rules'))}}
-async function randomJoin(){oerr('');try{if(!FS)throw 0;
+async function randomJoin(){oerr('');if(!canStake())return;try{if(!FS)throw 0;
  const q=await FS.collection('rooms').where('kind','==','r').where('n','==',ONN).where('wp','==',wp).where('status','==','wait').limit(10).get();
  for(const d of q.docs){const r=d.data();if(Date.now()-r.upd>60000||r.p[MEID])continue;if(await joinRoom(d.ref,'r')){return enter(d.ref,'r')}}
  enter(FS.collection('rooms').doc(),'r')}catch(e){oerr(L('ऑनलाइन कनेक्शन नहीं बना — इंटरनेट और Firebase नियम (rules) जाँचें','Could not connect — check internet and Firebase rules'))}}
-function friendJoin(){const ids=[...$('o_fi').querySelectorAll('input')].map(i=>i.value.trim().toUpperCase());
+function friendJoin(){if(!canStake())return;const ids=[...$('o_fi').querySelectorAll('input')].map(i=>i.value.trim().toUpperCase());
  if(ids.some(x=>x.length<4)){oerr(L('सभी दोस्तों की यूज़र आईडी डालिए','Enter every friend\'s User ID'));return}
  if(ids.includes(MEID)||new Set(ids).size<ids.length){oerr(L('अपनी आईडी मत डालिए, और आईडी दोहराइए मत','Do not enter your own ID or repeat an ID'));return}
  if(!FS){oerr(L('ऑनलाइन उपलब्ध नहीं','Online not available'));return}
@@ -593,7 +594,7 @@ function onSnap(s){if(!ON||!s.exists)return;ROOM=s.data();
   $('o_pl').innerHTML='';Object.entries(ROOM.p).forEach(([id,x])=>{const r=document.createElement('div');r.className='row'+(id==MEID?' me':'');r.textContent=x.name+' ('+id+')'+(id==MEID?' ★':'');$('o_pl').appendChild(r)});
   const w=document.createElement('div');w.className='hint';w.textContent=Object.keys(ROOM.p).length+' / '+ROOM.n+' • '+(ROOM.wp=='p'?'🔫':'🎯');$('o_pl').appendChild(w);return}
  renderLB();if(ON.finished)showRes()}
-function onlineBegin(){ON.started=true;setWp(ROOM.wp);$('onl').style.display='none';$('home').style.display='none';refreshOffice();started=true;$('homeB').style.display='block';
+function onlineBegin(){ON.started=true;chargeStake();setWp(ROOM.wp);$('onl').style.display='none';$('home').style.display='none';refreshOffice();started=true;$('homeB').style.display='block';
  let l=2;for(let i=2;i<14;i++)if(!occ[i]){l=i;break}
  aim=l;P.visible=false;P.position.set(LX(l),0,.9);cam.fov=32;cam.updateProjectionMatrix();st=0;$('sight').style.display=$('fireB').style.display='none';$('menu').style.display='none';renderLB();
  let c=3;const t=setInterval(()=>{if(!ON){clearInterval(t);return}if(c>0)msg(String(c));else{clearInterval(t);msg('');go(OM)}c--},1000);msg(L('मैच शुरू होने वाला है…','Match starting…'))}
@@ -602,12 +603,67 @@ function renderLB(){if(!ROOM)return;const ps=Object.entries(ROOM.p).sort((a,b)=>
 function onlineShot(){ON.ref.update({['p.'+MEID+'.s']:mt,['p.'+MEID+'.c']:mc,upd:Date.now()}).catch(()=>{})}
 function onlineDone(){ON.finished=true;$('sight').style.display=$('fireB').style.display='none';msg('');
  ON.ref.update({['p.'+MEID+'.s']:mt,['p.'+MEID+'.c']:mc,['p.'+MEID+'.done']:true,upd:Date.now()}).catch(()=>{});showRes()}
-function showRes(){if(!ROOM)return;const ps=Object.entries(ROOM.p).sort((a,b)=>b[1].s-a[1].s),all=ps.every(([i,x])=>x.done);
- menu((all?L('🏆 नतीजा','🏆 Result'):L('⏳ बाकी खिलाड़ियों का इंतज़ार…','⏳ Waiting for the others…'))+'\n'+ps.map(([id,x],i)=>(i+1)+'. '+x.name+(id==MEID?' ★':'')+' — '+x.s+(x.done?'':' ('+x.c+'/'+OM+')')).join('\n'),[[L('🏠 होम पेज','🏠 Home'),goHome]])}
+function showRes(){if(!ROOM)return;const ps=Object.entries(ROOM.p).sort((a,b)=>b[1].s-a[1].s),all=ps.every(([i,x])=>x.done);if(all&&!ROOM.paid)settleRoom();
+ menu((all?L('🏆 नतीजा','🏆 Result'):L('⏳ बाकी खिलाड़ियों का इंतज़ार…','⏳ Waiting for the others…'))+'\n'+ps.map(([id,x],i)=>(i+1)+'. '+x.name+(id==MEID?' ★':'')+' — '+x.s+(x.done?'':' ('+x.c+'/'+OM+')')).join('\n')+payTxt(),[[L('🏠 होम पेज','🏠 Home'),goHome]])}
 function onlineLeave(){if(!ON)return;const o=ON;ON=null;try{o.unsub&&o.unsub()}catch(e){}
  if(o.started&&!o.finished)o.ref.update({['p.'+MEID+'.done']:true}).catch(()=>{});
  else if(!o.started)FS.runTransaction(async tx=>{const d=await tx.get(o.ref);if(!d.exists)return;const r=d.data();if(r.status!='wait')return;delete r.p[MEID];if(Object.keys(r.p).length)tx.set(o.ref,r);else tx.delete(o.ref)}).catch(()=>{});
  $('lb').style.display='none'}
+
+// ================= COINS (virtual, no cash value) =================
+// यहीं से सारे इनाम बदल सकते हैं
+const COIN={start:500,   // नए खाते पर मिलने वाले कॉइन
+            ref:200,     // दोस्त को रेफ़र करने पर
+            stake:50,    // हर ऑनलाइन मैच की एंट्री
+            pay:{2:75,3:112,4:150}}; // जीतने वाले को (बाकी कंपनी का हिस्सा)
+var COINS=null,WUN=null,WID='';
+const wref=id=>FS.collection('wallets').doc(id);
+function setCoins(v){COINS=v;const e=$('coinb');if(e)e.textContent='🪙 '+(v==null?'—':v)+' '+L('कॉइन','coins')}
+function walletOff(){try{WUN&&WUN()}catch(e){}WUN=null;WID='';setCoins(null)}
+async function walletInit(){
+  if(!FS||!ME)return;
+  try{
+    myId();if(WID==MEID&&WUN)return;walletOff();WID=MEID;
+    const u=users()[ME],rid=(u&&u.refBy)||'';
+    const c=await FS.runTransaction(async tx=>{
+      const me=wref(MEID),d=await tx.get(me);
+      const rd=(rid&&rid!==MEID)?await tx.get(wref(rid)):null;
+      if(d.exists)return d.data().coins;
+      const doc={name:MYN,coins:COIN.start,created:Date.now()};
+      if(rd&&rd.exists){doc.by=rid;tx.update(wref(rid),{coins:(rd.data().coins||0)+COIN.ref,refs:(rd.data().refs||0)+1})}
+      tx.set(me,doc);return doc.coins});
+    setCoins(c);
+    WUN=wref(MEID).onSnapshot(s=>{if(s.exists)setCoins(s.data().coins)},()=>{});
+  }catch(e){setCoins(null)}}
+function canStake(){
+  if(COINS==null){oerr(L('कॉइन बैलेंस लोड नहीं हुआ — इंटरनेट जाँचिए','Coin balance not loaded — check your internet'));return false}
+  if(COINS<COIN.stake){oerr(L('मैच खेलने के लिए कम से कम '+COIN.stake+' 🪙 चाहिए','You need at least '+COIN.stake+' 🪙 to play'));return false}
+  return true}
+async function chargeStake(){
+  if(!ON||ON.paid||!FS)return;ON.paid=true;
+  try{await FS.runTransaction(async tx=>{const r=wref(MEID),d=await tx.get(r),c=d.exists?d.data().coins:0;tx.set(r,{coins:Math.max(0,c-COIN.stake)},{merge:true})})}catch(e){}}
+async function settleRoom(){
+  if(!ON||ON.settling||!FS)return;ON.settling=true;const ref=ON.ref;
+  try{await FS.runTransaction(async tx=>{
+    const rs=await tx.get(ref);if(!rs.exists)return;const r=rs.data();
+    if(r.paid)return;
+    const ps=Object.entries(r.p);if(!ps.every(([i,x])=>x.done))return;
+    const fin=ps.filter(([i,x])=>x.c>=OM);
+    if(!fin.length){tx.update(ref,{paid:{w:[],amt:0}});return}
+    const top=Math.max(...fin.map(([i,x])=>x.s)),win=fin.filter(([i,x])=>x.s==top).map(([i])=>i);
+    const pool=r.n*COIN.stake,pay=COIN.pay[r.n]||Math.floor(pool*.75),each=Math.floor(pay/win.length);
+    const hr=FS.collection('bank').doc('house');
+    const ws=[];for(const id of win)ws.push([id,await tx.get(wref(id))]);
+    const hs=await tx.get(hr);
+    for(const [id,s] of ws){const o=s.exists?s.data():{coins:0};tx.set(wref(id),{coins:(o.coins||0)+each,wins:(o.wins||0)+1},{merge:true})}
+    tx.set(hr,{coins:((hs.exists?hs.data().coins:0)||0)+(pool-each*win.length)},{merge:true});
+    tx.update(ref,{paid:{w:win,amt:each}})})}
+  catch(e){ON&&(ON.settling=false)}}
+function payTxt(){const p=ROOM&&ROOM.paid;if(!p||!p.w||!p.w.length)return '';
+  return '\n🪙 '+p.w.map(i=>ROOM.p[i]?ROOM.p[i].name:i).join(', ')+' +'+p.amt}
+function coinInfo(){const e=$('o_ih');if(!e)return;
+  e.textContent+=' '+L('हर मैच की एंट्री '+COIN.stake+' 🪙 • जीतने पर: 2 खिलाड़ी '+COIN.pay[2]+' 🪙, 3 खिलाड़ी '+COIN.pay[3]+' 🪙, 4 खिलाड़ी '+COIN.pay[4]+' 🪙। दोस्त को साइन-अप पर आपकी आईडी डालने को कहिए — आपको +'+COIN.ref+' 🪙।',
+  'Entry '+COIN.stake+' 🪙 per match • Winner gets: 2 players '+COIN.pay[2]+' 🪙, 3 players '+COIN.pay[3]+' 🪙, 4 players '+COIN.pay[4]+' 🪙. Ask a friend to enter your ID when signing up — you get +'+COIN.ref+' 🪙.')}
 
 // ---- gun animation (lower / load / raise)
 let gA=null;
