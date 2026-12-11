@@ -34,7 +34,7 @@ canvas{display:block}
 .logo{font-size:54px}
 .inp{width:100%;box-sizing:border-box;padding:13px 14px;margin-bottom:10px;border-radius:12px;border:1px solid #ffffff44;background:#0008;color:#fff;font-size:16px;user-select:text}
 .big{width:100%;padding:15px;font-size:18px;font-weight:700;border:0;border-radius:14px;background:linear-gradient(180deg,#ffd34d,#f2a81d);color:#111;box-shadow:0 6px 18px #f2a81d44}
-.err{color:#ff8a80;min-height:20px;font-size:14px}.hint{font-size:12px;opacity:.7;margin:10px 0 0}
+.err{color:#ff8a80;min-height:20px;font-size:14px}.hint{font-size:12px;opacity:.7;margin:10px 0 0}.err.ok{color:#8bf0a0}.big:disabled,.ghost:disabled{opacity:.55}
 .hero{display:flex;gap:14px;align-items:center}
 .av{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,var(--ac),#e5892f);color:#111;font-size:28px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
 .hinfo{flex:1;min-width:0}.hw{font-size:19px;font-weight:700}.hl{font-size:13px;opacity:.8;margin:2px 0 6px}
@@ -84,7 +84,15 @@ canvas{display:block}
 <div id="auth" class="scr"><div class="wrap narrow">
 <div><div class="lg"></div></div>
 <div class="logo">🎯</div><h1>SHOTARENA</h1><p id="atag" style="margin:0;opacity:.8"></p>
-<div class="card"><input id="un" class="inp" autocomplete="username" maxlength="24"><input id="up" class="inp" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12"><input id="urf" class="inp" maxlength="8" autocomplete="off" style="text-transform:uppercase"><div id="ae" class="err"></div><button id="si" class="big"></button><p id="ahint" class="hint"></p></div>
+<div class="card">
+<div class="tabs" id="atabs"><button id="atIn"></button><button id="atUp"></button></div>
+<div id="pIn"><input id="un" class="inp" autocomplete="username" autocapitalize="none" maxlength="24"><input id="up" class="inp" type="password" autocomplete="current-password" maxlength="40"><button id="si" class="big"></button></div>
+<div id="pUp" style="display:none">
+ <div id="s1"><div class="opt"><button id="cGm"></button><button id="cMb"></button></div><input id="cv" class="inp" autocomplete="off" autocapitalize="none"><button id="sOtp" class="big"></button></div>
+ <div id="s2" style="display:none"><p class="hint" id="oSent" style="margin:0 0 10px"></p><div id="oDemo" style="display:none;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#f2c23026;border:1px dashed var(--ac);font-weight:700;text-align:center"></div><input id="co" class="inp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="letter-spacing:8px;text-align:center;font-size:22px"><button id="sVer" class="big"></button><div class="bar" style="margin-top:10px"><button id="sRe" class="ghost"></button><button id="sCh" class="ghost"></button></div></div>
+ <div id="s3" style="display:none"><p class="hint" id="vOk" style="margin:0 0 10px;opacity:1;color:#8bf0a0"></p><input id="nu" class="inp" autocomplete="off" autocapitalize="none" maxlength="20"><input id="np" class="inp" type="password" autocomplete="new-password" maxlength="40"><input id="np2" class="inp" type="password" autocomplete="new-password" maxlength="40"><input id="urf" class="inp" maxlength="8" autocomplete="off" style="text-transform:uppercase"><button id="sMk" class="big"></button></div>
+</div>
+<div id="ae" class="err" style="margin-top:8px"></div><p id="ahint" class="hint"></p></div>
 </div></div>
 <div id="home" class="scr"><div class="wrap">
 <div class="bar"><div class="brand">🎯 SHOTARENA</div><div class="barr"><div class="lg"></div><button id="lo" class="ghost"></button></div></div>
@@ -374,9 +382,11 @@ function trafficUpdate(dt){const tm=performance.now()/1e3;
  for(const v of TRAFFIC){const p=v.p;let tg=v.sp;
   for(const st of p.stops){const d=(st.s-v.s)*v.dir;if(d>st.gap-1.5&&d<st.gap+10){const c=sigState(st.sig,st.grp,tm);if(c=='r'||(c=='y'&&d>st.gap+2.5))tg=Math.min(tg,Math.max(0,(d-st.gap)*1.3))}}
   for(const o of TRAFFIC){if(o===v||o.p!==p||o.off!==v.off)continue;const d=(((o.s-v.s)*v.dir)%p.len+p.len)%p.len;if(d<12)tg=Math.min(tg,Math.max(0,(d-8)*1.5))}
+  if(v.hold>0){v.hold-=dt;tg=0}
+  {const th=v.g.rotation.y,fx=Math.cos(th),fz=-Math.sin(th),hl=v.hl||2,r=v.r||1;for(const Q of VEHS){const rx=Q.x-v.g.position.x,rz=Q.z-v.g.position.z,ah=rx*fx+rz*fz,lt=Math.abs(rx*fz-rz*fx);if(ah>0&&ah<hl+(Q.hl||2)+6&&lt<r+(Q.r||1)+.5)tg=Math.min(tg,Math.max(0,(ah-hl-(Q.hl||2)-1)*1.5))}}
   if(v.cur==null)v.cur=v.sp;v.cur+=(tg-v.cur)*Math.min(1,dt*(tg<v.cur?5:1.4));
   v.s+=v.dir*v.cur*dt;if(v.s>p.len)v.s-=p.len;else if(v.s<0)v.s+=p.len;const q=pathAt(p,v.s);
-  v.g.position.set(q.x+q.dz*v.off,G+.05,q.z-q.dx*v.off);v.g.rotation.y=Math.atan2(-q.dz*v.dir,q.dx*v.dir)}}
+  v.g.position.set(q.x+q.dz*v.off,G+.05,q.z-q.dx*v.off);v.g.rotation.y=Math.atan2(-q.dz*v.dir,q.dx*v.dir);if(v.jolt>.002){v.jolt*=Math.pow(.03,dt);v.g.rotation.z=Math.sin(tm*50)*v.jolt}else if(v.g.rotation.z)v.g.rotation.z=0}}
 sc.fog.near=70;sc.fog.far=210;cam.far=240;cam.updateProjectionMatrix();
 // lanes
 const LX=i=>-13+2*i,occ=Array(14).fill(true);[0,4,8,11].forEach(i=>occ[i]=false);
@@ -628,7 +638,10 @@ const PBIKE=(()=>{const g=new T.Group(),bx=(w,h,d,c,x,y,z)=>box(w,h,d,c,x,y,z,g)
 const CAR={k:'car',g:PCAR,x:8,z:37.7,h:0,v:0,st:0,max:25,acc:6.5,rev:-6,wb:2.6,icon:'🚗'},BIKE={k:'bike',g:PBIKE,x:4.5,z:26,h:-Math.PI/2,v:0,st:0,max:19,acc:7.5,rev:-3,wb:1.4,icon:'🏍️'},VEHS=[CAR,BIKE];
 function okW(x,z){if(!OUT)return ok(x,z);const a=Math.abs(x);
  if(z<19.9&&z>14&&a<1.3)return true;if(z>=19.9&&z<31.3&&a<8.8)return true;if(a<2.2&&z>=31.3&&z<33)return true;return walkOK(x,z)}
-function vehOK(V,x,z){if(V.k=='bike'){const a=Math.abs(x);if(a<8.2&&z>20.3&&z<31.3)return true;if(a<2.1&&z>=31.3&&z<33.2)return true}return driveOK(x,z)}
+function vehOK(V,x,z){const a=Math.abs(x),car=V.k=='car',m=car?.95:.45;
+ if(!car){if(a<8.2&&z>20.3&&z<31.3)return true;if(a<2.1&&z>=31.3&&z<33.2)return true}
+ if((a<14.8+m&&z>-11.3-m&&z<19.6+m)||(a<9+m&&z>=19.6&&z<31.8+m)||!inPoly(x,z))return false;
+ if(!car)return !inHouse(x,z,m);const fx=Math.cos(V.h)*1.45,fz=-Math.sin(V.h)*1.45;return !inHouse(x,z,m)&&!inHouse(x+fx,z+fz,m)&&!inHouse(x-fx,z-fz,m)}
 addEventListener('deviceorientation',e=>{if(e.beta!=null&&e.gamma!=null)ORI={b:e.beta,g:e.gamma}});
 function oriRaw(){let a=(screen.orientation&&screen.orientation.angle)!=null?screen.orientation.angle:(window.orientation||0);a=((a%360)+360)%360;
  return a==90?-ORI.b:a==270?ORI.b:a==180?ORI.g:-ORI.g}
@@ -653,12 +666,14 @@ function driveFrame(dt){const V=CUR,g=GAS||keys.KeyW||keys.ArrowUp,b=BRK||keys.K
  V.st+=(sT-V.st)*Math.min(1,dt*6);
  V.h+=V.v*Math.tan(V.st*.6/(1+Math.abs(V.v)*.035))/V.wb*dt;
  const nx=V.x+Math.cos(V.h)*V.v*dt,nz=V.z-Math.sin(V.h)*V.v*dt;
- if(vehOK(V,nx,nz)){V.x=nx;V.z=nz}else V.v*=-.3;
+ if(vehOK(V,nx,nz)){V.x=nx;V.z=nz}else{if(Math.abs(V.v)>4&&performance.now()-CRASHT>500){CRASHT=performance.now();V.jolt=.2;crashFX(V.x+Math.cos(V.h)*V.hl,V.z-Math.sin(V.h)*V.hl,Math.abs(V.v)*.6)}V.v*=-.3}
+ crashCheck(V);
  const fx=Math.cos(V.h),fz=-Math.sin(V.h);V.g.position.set(V.x,G+(V.k=='car'?.05:.02),V.z);V.g.rotation.y=V.h;
  if(V.k=='bike'){V.g.rotation.x=-V.st*Math.min(1,Math.abs(V.v)/8)*.35;
   P.position.set(V.x-fx*.2,G+.12,V.z-fz*.2);P.rotation.set(0,Math.atan2(fx,fz),0);P.lL.rotation.x=P.lR.rotation.x=-1.25;P.aL.rotation.x=P.aR.rotation.x=-1.05}
  else P.position.set(V.x,3.12,V.z);
- const D=V.k=='car'?7.5:5.5,H=V.k=='car'?3.3:2.6;cam.position.lerp(tmpV.set(V.x-fx*D,G+H,V.z-fz*D),Math.min(1,dt*4));cam.lookAt(V.x+fx*4,G+1.1,V.z+fz*4)}
+ const D=V.k=='car'?7.5:5.5,H=V.k=='car'?3.3:2.6;cam.position.lerp(tmpV.set(V.x-fx*D,G+H,V.z-fz*D),Math.min(1,dt*4));cam.lookAt(V.x+fx*4,G+1.1,V.z+fz*4);
+ if(SHAKE>.003){cam.position.x+=(Math.random()-.5)*SHAKE;cam.position.y+=(Math.random()-.5)*SHAKE;cam.position.z+=(Math.random()-.5)*SHAKE;SHAKE*=Math.pow(.015,dt)}}
 // ---- pedestrians on the footpaths
 const RP=RD.map(r=>{const Lc=[0];for(let i=1;i<r.p.length;i++)Lc.push(Lc[i-1]+Math.hypot(r.p[i][0]-r.p[i-1][0],r.p[i][1]-r.p[i-1][1]));return{pt:r.p,L:Lc,len:Lc[Lc.length-1],hw:r.w/2}});
 const PEDS=[];
@@ -687,6 +702,40 @@ function drawMM(){const W=260,V=170,px=P.position.x,pz=P.position.z,fx=DRIVE?Mat
  mmx.font='22px sans-serif';mmx.textAlign='center';mmx.textBaseline='middle';
  VEHS.forEach(Q=>{if(Q===CUR)return;const cx=W/2+(Q.x-px)*W/V,cz=W/2+(Q.z-pz)*W/V;mmx.fillText(Q.icon,Math.max(12,Math.min(W-12,cx)),Math.max(12,Math.min(W-12,cz)))});
  mmx.save();mmx.translate(W/2,W/2);mmx.rotate(Math.atan2(fz,fx));mmx.fillStyle=DRIVE?'#c62828':'#1e6fff';mmx.strokeStyle='#fff';mmx.lineWidth=3;mmx.beginPath();mmx.moveTo(14,0);mmx.lineTo(-9,-9);mmx.lineTo(-4,0);mmx.lineTo(-9,9);mmx.closePath();mmx.fill();mmx.stroke();mmx.restore()}
+// ---- collisions between vehicles + crash effects (sparks, smoke, shake, sound)
+function vDims(g){const r=g.rotation.y,ro=g.rotation.order,p=g.position.clone();g.rotation.set(0,0,0);g.position.set(0,0,0);g.updateMatrixWorld(true);
+ const b=new T.Box3().setFromObject(g);g.rotation.order=ro;g.rotation.y=r;g.position.copy(p);g.updateMatrixWorld(true);return{hl:Math.max(.5,(b.max.x-b.min.x)/2),r:Math.max(.3,(b.max.z-b.min.z)/2)}}
+TRAFFIC.forEach(v=>Object.assign(v,vDims(v.g),{hold:0,jolt:0}));VEHS.forEach(V=>Object.assign(V,vDims(V.g),{jolt:0}));BIKE.r=Math.max(BIKE.r,.42);
+let SHAKE=0,CRASHT=0;
+function caps(x,z,h,hl,r){const a=Math.max(0,hl-r*.9),fx=Math.cos(h),fz=-Math.sin(h);return[x+fx*a,z+fz*a,x-fx*a,z-fz*a,r]}
+function segClose(A,B){const cl=v=>v<0?0:v>1?1:v,d1x=A[2]-A[0],d1z=A[3]-A[1],d2x=B[2]-B[0],d2z=B[3]-B[1],rx=A[0]-B[0],rz=A[1]-B[1],a=d1x*d1x+d1z*d1z,e=d2x*d2x+d2z*d2z,f=d2x*rx+d2z*rz;let s=0,t=0;
+ if(a<1e-6&&e>=1e-6)t=cl(f/e);else if(a>=1e-6){const c=d1x*rx+d1z*rz;if(e<1e-6)s=cl(-c/a);else{const b=d1x*d2x+d1z*d2z,dn=a*e-b*b;s=dn>1e-6?cl((b*f-c*e)/dn):0;t=(b*s+f)/e;if(t<0){t=0;s=cl(-c/a)}else if(t>1){t=1;s=cl((b-c)/a)}}}
+ const ax=A[0]+d1x*s,az=A[1]+d1z*s,bx=B[0]+d2x*t,bz=B[1]+d2z*t,dx=ax-bx,dz=az-bz,d=Math.hypot(dx,dz);return{d,x:(ax+bx)/2,z:(az+bz)/2,nx:d>1e-6?dx/d:1,nz:d>1e-6?dz/d:0}}
+function crashCheck(V){
+ const obs=[];TRAFFIC.forEach(o=>{const p=o.g.position;if(Math.abs(p.x-V.x)+Math.abs(p.z-V.z)<24)obs.push({t:o,x:p.x,z:p.z,h:o.g.rotation.y,hl:o.hl,r:o.r,sp:(o.cur||0)})});
+ VEHS.forEach(o=>{if(o!==V)obs.push({q:o,x:o.x,z:o.z,h:o.h,hl:o.hl,r:o.r,sp:0})});
+ const A=caps(V.x,V.z,V.h,V.hl,V.r);
+ for(const o of obs){const B=caps(o.x,o.z,o.h,o.hl,o.r),c=segClose(A,B),pen=A[4]+B[4]-c.d;if(pen<=0)continue;
+  const fx=Math.cos(V.h),fz=-Math.sin(V.h),ox=Math.cos(o.h)*o.sp,oz=-Math.sin(o.h)*o.sp,rel=-((fx*V.v-ox)*c.nx+(fz*V.v-oz)*c.nz);
+  const nx=V.x+c.nx*(pen+.02),nz=V.z+c.nz*(pen+.02);if(vehOK(V,nx,nz)){V.x=nx;V.z=nz}
+  if(rel>.2){const al=Math.abs(fx*c.nx+fz*c.nz);V.v=V.v*(1-al*.85)-Math.sign(V.v)*al*Math.abs(V.v)*.3}
+  if(o.t){o.t.hold=Math.max(o.t.hold,1.5+rel*.25);o.t.cur=0;o.t.jolt=Math.max(o.t.jolt,Math.min(.22,rel*.025))}
+  if(o.q){const Q=o.q,px=Q.x-c.nx*Math.min(.8,rel*.08+pen*.5),pz=Q.z-c.nz*Math.min(.8,rel*.08+pen*.5);if(vehOK(Q,px,pz)){Q.x=px;Q.z=pz}Q.h+=(Math.random()-.5)*Math.min(.4,rel*.04);Q.jolt=Math.max(Q.jolt,Math.min(.25,rel*.03));Q.g.position.set(Q.x,Q.g.position.y,Q.z);Q.g.rotation.y=Q.h}
+  if(rel>1.2&&performance.now()-CRASHT>350){CRASHT=performance.now();V.jolt=Math.min(.3,rel*.03);crashFX(c.x,c.z,rel)}}}
+// particle pools
+const SPK=[],SMK=[],spM=new T.MeshBasicMaterial({color:0xffb020}),spM2=new T.MeshBasicMaterial({color:0xfff2a0});
+for(let i=0;i<48;i++){const m=new T.Mesh(new T.BoxGeometry(.07,.07,.07),i%3?spM:spM2);m.visible=false;sc.add(m);SPK.push({m,life:0,vx:0,vy:0,vz:0})}
+for(let i=0;i<14;i++){const m=new T.Mesh(new T.SphereGeometry(.5,10,8),new T.MeshBasicMaterial({color:0x777777,transparent:true,opacity:.6,depthWrite:false}));m.visible=false;sc.add(m);SMK.push({m,life:0,max:1})}
+function crashFX(x,z,pw){const n=Math.min(24,8+Math.round(pw*1.4));let k=0;
+ for(const s of SPK){if(k>=n)break;if(s.life>0)continue;k++;const a=Math.random()*6.283,v=2+Math.random()*3+pw*.25;s.life=.45+Math.random()*.4;s.vx=Math.cos(a)*v;s.vz=Math.sin(a)*v;s.vy=2+Math.random()*4;s.m.position.set(x,G+.7+Math.random()*.4,z);s.m.visible=true}
+ k=0;for(const s of SMK){if(k>=Math.min(5,2+pw/4))break;if(s.life>0)continue;k++;s.max=s.life=1.2+Math.random()*.8;s.m.position.set(x+(Math.random()-.5)*1.2,G+.6+Math.random()*.4,z+(Math.random()-.5)*1.2);s.m.scale.setScalar(.4);s.m.material.opacity=.6;s.m.visible=true}
+ SHAKE=Math.max(SHAKE,Math.min(.55,.08+pw*.035));try{navigator.vibrate&&navigator.vibrate(Math.min(300,60+pw*20))}catch(e){}
+ msg(L('💥 टक्कर!','💥 Crash!'));
+ try{const a=ac(),sr=a.sampleRate,b=a.createBuffer(1,sr*.5,sr),c=b.getChannelData(0);for(let i=0;i<c.length;i++){const t=i/sr;c[i]=(Math.random()*2-1)*Math.exp(-t*9)*.9+Math.sin(t*2*Math.PI*(70-t*60))*Math.exp(-t*7)*.8+(Math.random()<.002?Math.random()-.5:0)*Math.exp(-t*3)}
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=1800;g.gain.value=Math.min(.9,.25+pw*.05);s.connect(f);f.connect(g);g.connect(a.destination);s.start()}catch(e){}}
+function fxUpdate(dt,t){for(const s of SPK){if(s.life<=0)continue;s.life-=dt;s.vy-=14*dt;s.m.position.x+=s.vx*dt;s.m.position.y=Math.max(G+.04,s.m.position.y+s.vy*dt);s.m.position.z+=s.vz*dt;if(s.life<=0)s.m.visible=false}
+ for(const s of SMK){if(s.life<=0)continue;s.life-=dt;const k=1-s.life/s.max;s.m.scale.setScalar(.4+k*1.8);s.m.position.y+=dt*.9;s.m.material.opacity=.6*(1-k);if(s.life<=0)s.m.visible=false}
+ for(const V of VEHS){if(V.jolt>.002){V.jolt*=Math.pow(.03,dt);V.g.rotation.z=Math.sin(t*48)*V.jolt}else if(V.g.rotation.z)V.g.rotation.z=0}}
 let last=performance.now(),t=0;
 function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1e3);last=n;t+=dt;trafficUpdate(dt);
  let mv=0;
@@ -711,7 +760,7 @@ function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1e3)
  if(started&&t>ns){ns=t+1+Math.random();const q=npcs[Math.floor(Math.random()*npcs.length)];q.rc=1;snd(q.position.x)}
  npcs.forEach(p=>{const r=Math.max(0,p.rc||0);p.rc=r-dt*6;p.aR.rotation.x=(p.rifle?-1.3:-1.5)+Math.sin(t*1.2+p.ph)*.02+r*.07;p.rotation.y=Math.PI+Math.sin(t*.8+p.ph)*.025;p.position.z=.95+r*.03;if(p.rifle)p.aL.rotation.x=-1+r*.05});
  coach.position.x=5+Math.sin(t*.25)*4;coach.rotation.y=Math.cos(t*.25)>0?Math.PI/2:-Math.PI/2;coach.lL.rotation.x=Math.sin(t*5)*.5;coach.lR.rotation.x=-Math.sin(t*5)*.5;
- {const nv=!DRIVE&&OUT&&nearVeh();$('carB').style.display=started&&aim<0&&(DRIVE||nv)?'block':'none';if(nv&&$('carB').dataset.k!=nv.k){$('carB').dataset.k=nv.k;$('carB').innerHTML=vLab(nv)}if(DRIVE)$('carB').dataset.k=''}if(started)pedUpdate(dt,t);$('aimB').style.display=started&&!DRIVE&&(aim>=0||nearLane()>=0)?'block':'none';$('mm').style.display=started&&aim<0&&OUT?'block':'none';if(started&&aim<0&&OUT)drawMM();
+ {const nv=!DRIVE&&OUT&&nearVeh();$('carB').style.display=started&&aim<0&&(DRIVE||nv)?'block':'none';if(nv&&$('carB').dataset.k!=nv.k){$('carB').dataset.k=nv.k;$('carB').innerHTML=vLab(nv)}if(DRIVE)$('carB').dataset.k=''}if(started)pedUpdate(dt,t);fxUpdate(dt,t);$('aimB').style.display=started&&!DRIVE&&(aim>=0||nearLane()>=0)?'block':'none';$('mm').style.display=started&&aim<0&&OUT?'block':'none';if(started&&aim<0&&OUT)drawMM();
  $('hud').innerHTML=aim>=0&&(st==1||st>=3&&st<=6)?hudT():aim>=0?`<b>${L('लेन ','Lane ')}${aim+1}${aim<2?' • EST':''}</b>`:DRIVE?`<b>${CUR.icon} ${Math.round(Math.abs(CUR.v)*3.6)} km/h</b>`:'<b>SHOTARENA</b>';
  R.render(sc,cam)}
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
@@ -725,15 +774,126 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 try{const q=JSON.parse(store.get('si_set')||'{}');if(q.snd===false)SND=false;if(q.tilt)TILT=q.tilt}catch(e){}
 const saveSet=()=>store.set('si_set',JSON.stringify({snd:SND,tilt:TILT}));
 function show(id){['auth','home','certv','onl'].forEach(k=>{if(k!=id&&!(id=='certv'&&k=='home'))$(k).style.display='none'});$(id).style.display='block'}
-function showAuth(){ME=null;walletOff();$('homeB').style.display='none';$('un').value=store.get('si_last')||'';$('up').value='';$('ae').textContent='';show('auth')}
-function signIn(){const n=$('un').value.trim().replace(/\s+/g,' '),p=$('up').value.trim();
- if(n.length<2){$('ae').textContent=L('कृपया अपना नाम लिखें','Please enter your name');return}
- if(!/^\d{4,12}$/.test(p)){$('ae').textContent=L('पिन में कम से कम 4 अंक (सिर्फ़ नंबर) होने चाहिए','PIN must be at least 4 digits (numbers only)');return}
- const U=users(),k=n.toLowerCase();
- if(U[k]){if(U[k].pin!==p){$('ae').textContent=L('पिन गलत है','Wrong PIN');return}}else{U[k]={name:n,pin:p,matches:[],refBy:($('urf').value||'').trim().toUpperCase()};saveUsers(U)}
- ME=k;store.set('si_last',U[k].name);goHome()}
+function showAuth(){ME=null;walletOff();$('homeB').style.display='none';$('un').value=store.get('si_last')||'';$('up').value='';resetUp();authTab('in');show('auth')}
+// ---- accounts: Login + Create account (Gmail / mobile OTP, unique username)
+// ⚠️ रिलीज़ से पहले: demo:false करें और नीचे OTP भेजने की सेवा भरें
+const OTPC={demo:true,                    // true = OTP स्क्रीन पर दिखता है (सिर्फ़ टेस्ट के लिए)
+ email:{service:'',template:'',key:''},   // EmailJS: जीमेल पर OTP भेजने के लिए
+ sms:''};                                 // आपके SMS सर्वर / Cloud Function का URL: POST {to,otp}
+const APP_LINK='';                        // Play Store लिंक (रेफ़र वाले संदेश में जुड़ेगा)
+const sha256=(()=>{const K=[],H0=[];let c=0;for(let n=2;c<64;n++){let p=1;for(let i=2;i*i<=n;i++)if(n%i==0){p=0;break}if(p){if(c<8)H0[c]=Math.pow(n,.5)%1*4294967296|0;K[c++]=Math.pow(n,1/3)%1*4294967296|0}}
+const R=(x,n)=>x>>>n|x<<32-n;
+return s=>{const b=unescape(encodeURIComponent(s)),l=b.length,w=[];for(let i=0;i<l;i++)w[i>>2]|=b.charCodeAt(i)<<24-i%4*8;w[l>>2]|=128<<24-l%4*8;const n=(l+8>>6)+1<<4;for(let i=0;i<n;i++)if(w[i]===undefined)w[i]=0;w[n-1]=l*8;
+const h=H0.slice();for(let j=0;j<n;j+=16){const x=w.slice(j,j+16),v=h.slice();for(let i=0;i<64;i++){if(i>=16){const g=x[i-15],d=x[i-2];x[i]=x[i-16]+(R(g,7)^R(g,18)^g>>>3)+x[i-7]+(R(d,17)^R(d,19)^d>>>10)|0}
+const e=v[4],t1=v[7]+(R(e,6)^R(e,11)^R(e,25))+(e&v[5]^~e&v[6])+K[i]+x[i]|0,q=v[0],t2=(R(q,2)^R(q,13)^R(q,22))+(q&v[1]^q&v[2]^v[1]&v[2])|0;v.pop();v.unshift(t1+t2|0);v[4]=v[4]+t1|0}
+for(let i=0;i<8;i++)h[i]=h[i]+v[i]|0}
+return h.map(z=>('0000000'+(z>>>0).toString(16)).slice(-8)).join('')}})();
+const rndUid=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=new Uint32Array(6);crypto.getRandomValues(a);return[...a].map(v=>A[v%32]).join('')};
+const rndSalt=()=>{const a=new Uint32Array(4);crypto.getRandomValues(a);return[...a].map(v=>v.toString(36)).join('')};
+const pwHash=(p,s)=>{let h=s+':'+p;for(let i=0;i<2000;i++)h=sha256(h+s);return h};
+const accRef=k=>FS.collection('accounts').doc(k);
+let AT='in',CS={m:'e',v:'',step:1,hash:'',exp:0,tries:0,last:0,ok:false,tm:null};
+const aerr=(x,ok)=>{const e=$('ae');e.textContent=x||'';e.className=ok?'err ok':'err'};
+const maskC=v=>v.includes('@')?v.slice(0,2)+'•••'+v.slice(v.indexOf('@')):'••••••'+v.slice(-4);
+function authTab(x){AT=x;$('pIn').style.display=x=='in'?'':'none';$('pUp').style.display=x=='up'?'':'none';$('atIn').className=x=='in'?'on':'';$('atUp').className=x=='up'?'on':'';aerr('');upStep(CS.step);authTxt()}
+function upStep(n){CS.step=n;['s1','s2','s3'].forEach((id,i)=>$(id).style.display=i+1==n?'':'none');if(n==2)cd();authTxt()}
+function setM(m){CS.m=m;$('cGm').className=m=='e'?'on':'';$('cMb').className=m=='m'?'on':'';$('cv').value='';$('cv').inputMode=m=='e'?'email':'numeric';$('cv').maxLength=m=='e'?60:14;authTxt()}
+function resetUp(){clearInterval(CS.tm);CS={m:CS.m||'e',v:'',step:1,hash:'',exp:0,tries:0,last:0,ok:false,tm:null};['cv','co','nu','np','np2','urf'].forEach(i=>$(i).value='');$('oDemo').style.display='none';setM(CS.m);['s1','s2','s3'].forEach((id,i)=>$(id).style.display=i?'none':'')}
+function authTxt(){
+ $('atag').textContent=AT=='in'?L('अपने खाते में लॉगिन करें','Log in to your account'):L('नया अकाउंट बनाएँ','Create a new account');
+ $('atIn').textContent=L('लॉगिन','Login');$('atUp').textContent=L('नया अकाउंट बनाएँ','Create account');
+ $('un').placeholder=L('यूज़रनेम','Username');$('up').placeholder=L('पासवर्ड','Password');$('si').textContent=L('लॉगिन','Login');
+ $('cGm').textContent='📧 Gmail';$('cMb').textContent=L('📱 मोबाइल नंबर','📱 Mobile number');
+ $('cv').placeholder=CS.m=='e'?'yourname@gmail.com':L('10 अंक का मोबाइल नंबर','10-digit mobile number');
+ $('sOtp').textContent=L('OTP भेजें','Send OTP');
+ $('oSent').textContent=L('OTP भेजा गया: ','OTP sent to: ')+maskC(CS.v||'xx@x')+L(' (5 मिनट में डालें)',' (enter within 5 minutes)');
+ $('co').placeholder='• • • • • •';$('sVer').textContent=L('वेरिफ़ाई करें','Verify');$('sCh').textContent=L('नंबर/जीमेल बदलें','Change number/Gmail');
+ if(CS.step!=2)$('sRe').textContent=L('OTP दोबारा भेजें','Resend OTP');
+ $('vOk').textContent='✅ '+L('वेरिफ़ाइड: ','Verified: ')+maskC(CS.v||'xx@x');
+ $('nu').placeholder=L('यूज़रनेम चुनिए (3–20: अक्षर, अंक, _ .)','Choose a username (3–20: letters, digits, _ .)');
+ $('np').placeholder=L('पासवर्ड (कम से कम 6 अक्षर)','Password (at least 6 characters)');$('np2').placeholder=L('पासवर्ड दोबारा डालिए','Re-enter password');
+ $('urf').placeholder=L('रेफ़रल कोड (अगर दोस्त ने दिया हो)','Referral code (if a friend gave you one)');
+ $('sMk').textContent=L('अकाउंट बनाएँ','Create account');
+ $('ahint').textContent=AT=='in'?L('नया खिलाड़ी? ऊपर "नया अकाउंट बनाएँ" दबाइए।','New here? Tap "Create account" above.'):L('पहले जीमेल / मोबाइल वेरिफ़ाई कीजिए, फिर यूज़रनेम और पासवर्ड चुनिए।','First verify your Gmail / mobile number, then choose a username and password.')}
+function normC(){let v=$('cv').value.trim();if(CS.m=='e'){v=v.toLowerCase();return/^[a-z0-9._%+-]+@gmail\.com$/.test(v)?v:null}v=v.replace(/[\s-]/g,'').replace(/^(\+91|91|0)(?=\d{10}$)/,'');return/^[6-9]\d{9}$/.test(v)?v:null}
+async function deliver(v,otp){$('oDemo').style.display='none';
+ if(CS.m=='e'&&OTPC.email.service){const r=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service_id:OTPC.email.service,template_id:OTPC.email.template,user_id:OTPC.email.key,template_params:{to_email:v,otp:otp,app:'SHOTARENA'}})});if(!r.ok)throw 0;return}
+ if(CS.m=='m'&&OTPC.sms){const r=await fetch(OTPC.sms,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:'+91'+v,otp:otp})});if(!r.ok)throw 0;return}
+ if(OTPC.demo){$('oDemo').textContent='TEST MODE — OTP: '+otp;$('oDemo').style.display='block';return}
+ throw 0}
+async function sendOtp(){const v=normC();
+ if(!v){aerr(CS.m=='e'?L('सही जीमेल डालिए (xyz@gmail.com)','Enter a valid Gmail (xyz@gmail.com)'):L('सही 10 अंक का मोबाइल नंबर डालिए','Enter a valid 10-digit mobile number'));return}
+ if(!FS){aerr(L('इंटरनेट चाहिए','Internet required'));return}
+ const w=30-Math.floor((Date.now()-CS.last)/1000);if(w>0&&CS.v==v){aerr(L('कृपया '+w+' सेकंड रुकिए','Please wait '+w+' seconds'));return}
+ const bs=[$('sOtp'),$('sRe')];bs.forEach(b=>b.disabled=true);aerr('');
+ try{const d=await FS.collection('contacts').doc(sha256('c:'+v)).get();
+  if(d.exists){aerr(L('यह जीमेल/नंबर पहले से रजिस्टर है — लॉगिन कीजिए','This Gmail/number is already registered — please log in'));bs.forEach(b=>b.disabled=false);return}}
+ catch(e){aerr(L('इंटरनेट जाँचिए','Check your internet'));bs.forEach(b=>b.disabled=false);return}
+ const a=new Uint32Array(1);crypto.getRandomValues(a);const otp=String(100000+a[0]%900000);
+ try{await deliver(v,otp)}catch(e){aerr(L('OTP भेजा नहीं जा सका — थोड़ी देर बाद कोशिश कीजिए','Could not send the OTP — please try again later'));bs.forEach(b=>b.disabled=false);return}
+ CS.v=v;CS.hash=sha256('o:'+v+':'+otp);CS.exp=Date.now()+300000;CS.tries=0;CS.last=Date.now();CS.ok=false;
+ $('sOtp').disabled=false;$('co').value='';upStep(2)}
+function cd(){clearInterval(CS.tm);const f=()=>{const s=Math.max(0,30-Math.floor((Date.now()-CS.last)/1000));$('sRe').disabled=s>0;$('sRe').textContent=s>0?L('दोबारा भेजें ('+s+')','Resend ('+s+')'):L('OTP दोबारा भेजें','Resend OTP');if(!s)clearInterval(CS.tm)};f();CS.tm=setInterval(f,1000)}
+function verOtp(){const c=$('co').value.trim();
+ if(!/^\d{6}$/.test(c)){aerr(L('6 अंक का OTP डालिए','Enter the 6-digit OTP'));return}
+ if(Date.now()>CS.exp){aerr(L('OTP की समय सीमा खत्म — दोबारा भेजिए','OTP expired — please resend'));return}
+ if(CS.tries>=5){aerr(L('बहुत गलत कोशिशें — नया OTP मँगवाइए','Too many wrong tries — request a new OTP'));return}
+ if(sha256('o:'+CS.v+':'+c)!==CS.hash){CS.tries++;aerr(L('OTP गलत है','Wrong OTP'));return}
+ CS.ok=true;CS.hash='';aerr('');upStep(3)}
+async function mkAcct(){
+ if(!CS.ok||!CS.v){aerr(L('पहले OTP वेरिफ़ाई कीजिए','Verify the OTP first'));upStep(1);return}
+ const un=$('nu').value.trim(),p=$('np').value,p2=$('np2').value,rid=($('urf').value||'').trim().toUpperCase();
+ if(!/^[A-Za-z0-9_.]{3,20}$/.test(un)){aerr(L('यूज़रनेम 3–20 अक्षर का हो: सिर्फ़ अक्षर, अंक, _ और .','Username must be 3–20 characters: letters, digits, _ and . only'));return}
+ if(p.length<6){aerr(L('पासवर्ड कम से कम 6 अक्षर का हो','Password must be at least 6 characters'));return}
+ if(p!==p2){aerr(L('दोनों पासवर्ड एक जैसे नहीं हैं','The two passwords do not match'));return}
+ if(!FS){aerr(L('इंटरनेट चाहिए','Internet required'));return}
+ const k=un.toLowerCase(),s=rndSalt(),h=pwHash(p,s),uid=rndUid(),ch=sha256('c:'+CS.v);$('sMk').disabled=true;aerr('');
+ try{await FS.runTransaction(async tx=>{
+   const ar=accRef(k),cr=FS.collection('contacts').doc(ch),as=await tx.get(ar),cs=await tx.get(cr);
+   if(as.exists)throw 'U';if(cs.exists)throw 'C';
+   let by='';if(rid){const w=await tx.get(wref(rid));if(!w.exists)throw 'R';by=rid}
+   tx.set(ar,{name:un,s:s,h:h,uid:uid,by:by,rp:false,created:Date.now()});tx.set(cr,{k:k})})}
+ catch(e){$('sMk').disabled=false;
+  aerr(e=='U'?L('यह यूज़रनेम पहले से किसी ने ले लिया है — दूसरा चुनिए','This username is already taken — choose another'):e=='C'?L('यह जीमेल/नंबर पहले से रजिस्टर है','This Gmail/number is already registered'):e=='R'?L('रेफ़रल कोड सही नहीं है — सही कोड डालिए या खाली छोड़िए','Referral code is not valid — fix it or leave it empty'):L('अकाउंट नहीं बन सका — इंटरनेट जाँचकर दोबारा कोशिश कीजिए','Could not create the account — check your internet and try again'));return}
+ $('sMk').disabled=false;resetUp();authTab('in');$('un').value=un;$('up').value='';
+ aerr(L('🎉 अकाउंट बन गया! अब अपने यूज़रनेम और पासवर्ड से लॉगिन कीजिए।','🎉 Account created! Now log in with your username and password.'),true)}
+async function releaseRef(k){try{await FS.runTransaction(async tx=>{
+  const ar=accRef(k),s=await tx.get(ar);if(!s.exists)return;const d=s.data();if(!d.by||d.rp)return;
+  const wr=wref(d.by),w=await tx.get(wr);tx.update(ar,{rp:true});
+  if(w.exists)tx.update(wr,{coins:(w.data().coins||0)+COIN.ref,refs:(w.data().refs||0)+1})})}catch(e){}}
+async function signIn(){const n=$('un').value.trim().replace(/\s+/g,' '),p=$('up').value;
+ if(!n||!p){aerr(L('यूज़रनेम और पासवर्ड डालिए','Enter your username and password'));return}
+ const k=n.toLowerCase(),b=$('si');b.disabled=true;aerr('');
+ let a=null,net=true;try{if(!FS)throw 0;const d=await accRef(k).get();a=d.exists?d.data():null}catch(e){net=false}
+ const U=users(),lu=U[k],bad=()=>{aerr(L('यूज़रनेम या पासवर्ड गलत है','Wrong username or password'));b.disabled=false};
+ if(a){if(pwHash(p,a.s)!==a.h)return bad()}
+ else if(!net){if(!(lu&&lu.h&&lu.s&&pwHash(p,lu.s)===lu.h)){aerr(L('इंटरनेट नहीं है — लॉगिन के लिए इंटरनेट जाँचिए','No internet — check your connection to log in'));b.disabled=false;return}
+  a={name:lu.name,s:lu.s,h:lu.h,uid:lu.uid,by:'',rp:true}}
+ else if(lu&&lu.pin&&!lu.acct&&lu.pin===p){ // पुराना (सिर्फ़ फ़ोन वाला) खाता → नए सिस्टम में ले आइए
+  const s=rndSalt(),h=pwHash(p,s),uid=lu.uid||rndUid();
+  try{await FS.runTransaction(async tx=>{const ar=accRef(k),x=await tx.get(ar);if(x.exists)throw 0;tx.set(ar,{name:lu.name,s:s,h:h,uid:uid,by:'',rp:true,created:Date.now(),legacy:true})})}
+  catch(e){aerr(L('यह यूज़रनेम अब किसी और के नाम है — नया अकाउंट बनाइए','This username now belongs to someone else — please create a new account'));b.disabled=false;return}
+  a={name:lu.name,s:s,h:h,uid:uid,by:'',rp:true}}
+ else return bad();
+ U[k]=Object.assign({matches:[]},lu||{},{name:a.name,uid:a.uid,acct:1,s:a.s,h:a.h});delete U[k].pin;delete U[k].refBy;saveUsers(U);
+ b.disabled=false;ME=k;store.set('si_last',a.name);$('up').value='';
+ if(net&&a.by&&!a.rp)await releaseRef(k); // रेफ़र के 200 कॉइन: दोस्त के पहले लॉगिन पर ही
+ goHome()}
 $('si').onclick=signIn;$('up').addEventListener('keydown',e=>{if(e.key=='Enter')signIn()});$('un').addEventListener('keydown',e=>{if(e.key=='Enter')$('up').focus()});
+$('atIn').onclick=()=>authTab('in');$('atUp').onclick=()=>authTab('up');$('cGm').onclick=()=>setM('e');$('cMb').onclick=()=>setM('m');
+$('sOtp').onclick=sendOtp;$('sRe').onclick=sendOtp;$('sVer').onclick=verOtp;$('sCh').onclick=()=>{CS.ok=false;aerr('');upStep(1)};$('sMk').onclick=mkAcct;
+$('co').addEventListener('keydown',e=>{if(e.key=='Enter')verOtp()});$('cv').addEventListener('keydown',e=>{if(e.key=='Enter')sendOtp()});
 $('lo').onclick=showAuth;
+// ---- सेटिंग्स में: दोस्त को रेफ़र करें
+function refBlock(){const rc=(users()[ME]||{}).uid||myId();
+ return `<div style="margin-top:14px;padding-top:12px;border-top:1px solid #ffffff22"><div style="font-weight:700;color:var(--ac);margin-bottom:6px">🎁 ${L('दोस्त को रेफ़र करें','Refer a friend')}</div>
+ <p class="hint" style="margin:0 0 10px;opacity:.85">${L('अपना रेफ़रल कोड दोस्त को दीजिए। जब वह इस कोड से अकाउंट बनाकर ऐप डाउनलोड करके पहली बार लॉगिन कर लेगा, तभी आपको +'+COIN.ref+' 🪙 मिलेंगे — उससे पहले नहीं।','Give your referral code to a friend. You get +'+COIN.ref+' 🪙 only after they create an account with your code, download the app and log in for the first time — not before.')}</p>
+ <div class="bar"><b id="rfc" style="font-size:24px;letter-spacing:3px;color:var(--ac)">${esc(rc)}</b><button class="ghost" id="rfcp">${L('कॉपी','Copy')}</button></div>
+ <button class="big" id="rfsh" style="margin-top:10px">📤 ${L('दोस्त को भेजें','Share with a friend')}</button></div>`}
+function refWire(){const rc=$('rfc');if(!rc)return;const code=rc.textContent,
+ txt=L('मैं SHOTARENA खेल रहा/रही हूँ! ऐप डाउनलोड करो, अकाउंट बनाते समय मेरा रेफ़रल कोड '+code+' डालो और लॉगिन करो।','I play SHOTARENA! Download the app, enter my referral code '+code+' when creating your account, and log in.')+(APP_LINK?'\n'+APP_LINK:'');
+ $('rfcp').onclick=()=>{try{navigator.clipboard.writeText(code)}catch(e){}$('rfcp').textContent='✓'};
+ $('rfsh').onclick=()=>{if(navigator.share)navigator.share({text:txt}).catch(()=>{});else{try{navigator.clipboard.writeText(txt)}catch(e){}$('rfsh').textContent='✓ '+L('कॉपी हो गया','Copied')}}}
 function setWp(w){wp=w;$('wpP').classList.toggle('on',w=='p');$('wpR').classList.toggle('on',w=='r')}
 $('wpP').onclick=()=>setWp('p');$('wpR').onclick=()=>setWp('r');
 function goHome(){if(!ME){showAuth();return}
@@ -776,9 +936,9 @@ function renderHome(){const U=users(),u=U[ME];if(!u)return;renderMode();applyTab
  $('t_b').textContent=L('🎖️ उपलब्धियाँ','🎖️ Achievements');
  $('badges').innerHTML=[['🎯',L('पहला मैच','First match'),S.n>=1],['🔟',L('10 मैच','10 matches'),S.n>=10],['💯',L('100 शॉट','100 shots'),S.shots>=100],['🥇',L('90%+ स्कोर','90%+ score'),S.best>=90],['🔫🎯',L('पिस्टल + राइफ़ल दोनों','Pistol + Rifle'),hasP&&hasR],['👑',L('रैंक #1','Rank #1'),top]].map(b=>`<div class="bd${b[2]?' on':''}"><i>${b[0]}</i>${b[1]}</div>`).join('');
  $('t_s').textContent=L('⚙️ सेटिंग्स','⚙️ Settings');
- $('sets').innerHTML=`<div class="opt"><span>${L('आवाज़','Sound')}</span><button data-s="1" class="${SND?'on':''}">🔊 ${L('चालू','On')}</button><button data-s="0" class="${SND?'':'on'}">🔇 ${L('बंद','Off')}</button></div><div class="hint" style="margin:0">${L('पिस्टल: फ़ोन दाएँ-बाएँ = पीछे की साइट, ऊपर-नीचे = आगे की साइट। जॉयस्टिक / WASD से बंदूक घुमाइए।','Pistol: tilt left/right = rear sight, up/down = front sight. Joystick / WASD aims the gun.')}</div>`;
+ $('sets').innerHTML=`<div class="opt"><span>${L('आवाज़','Sound')}</span><button data-s="1" class="${SND?'on':''}">🔊 ${L('चालू','On')}</button><button data-s="0" class="${SND?'':'on'}">🔇 ${L('बंद','Off')}</button></div><div class="hint" style="margin:0">${L('पिस्टल: फ़ोन दाएँ-बाएँ = पीछे की साइट, ऊपर-नीचे = आगे की साइट। जॉयस्टिक / WASD से बंदूक घुमाइए।','Pistol: tilt left/right = rear sight, up/down = front sight. Joystick / WASD aims the gun.')}</div>`+refBlock();
  $('sets').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{SND=b.dataset.s=='1';saveSet();renderHome()});
- $('sets').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{TILT=b.dataset.t;saveSet();renderHome()});
+ $('sets').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{TILT=b.dataset.t;saveSet();renderHome()});refWire();
  $('t_h').textContent=L('📖 कैसे खेलें','📖 How to play');
  $('how').innerHTML=[L('खाली लेन (1, 5, 9, 12) के पास जाकर AIM (F) दबाइए','Walk to an empty lane (1, 5, 9, 12) and press AIM (F)'),L('40 या 60 शॉट का मैच चुनिए','Choose a 40 or 60-shot match'),L('पिस्टल: फ्रंट पोस्ट को खाँचे में बीच में और ऊपर से बराबर रखिए','Pistol: keep the front post centred in the notch and flush on top'),L('गोले का निचला किनारा साइट के ऊपर रखिए, फिर FIRE (Space)','Rest the bull on top of the sights, then FIRE (Space)'),L('हर शॉट के बाद: नीचे रखें → लोड → उठाएँ','After every shot: Lower → Load → Raise'),L('जितनी बढ़िया साइट अलाइनमेंट, उतना बढ़िया स्कोर','Better sight alignment = better score')].map(x=>`<li>${x}</li>`).join('');
  const tips=[L('साँस छोड़ते हुए हल्के से ट्रिगर दबाइए।','Squeeze the trigger gently as you breathe out.'),L('फ्रंट साइट पर फ़ोकस रखिए, निशाना थोड़ा धुँधला रहेगा — यही सही है।','Focus on the front sight; a slightly blurry target is correct.'),L('दोनों तरफ़ की खाली जगह बराबर हो — हरा ✓ दिखे तब फ़ायर कीजिए।','Equal gaps on both sides — fire when you see the green ✓.'),L('लगातार अभ्यास से रैंक ऊपर जाती है।','Steady practice moves you up the ranks.')];
@@ -822,8 +982,8 @@ function applyLang(){document.documentElement.lang=lang;
  $('ip2').innerHTML=L('चलना: WASD / जॉयस्टिक • देखना: स्क्रीन ड्रैग<br>खाली लेन पर AIM (F) → 40/60 शॉट मैच → साइट मिलाकर FIRE (Space)','Move: WASD / joystick • Look: drag the screen<br>AIM (F) at an empty lane → 40/60-shot match → align sights and FIRE (Space)');
  $('go').textContent=L('ऐप खोलें','Open App');$('mx').textContent=L('बाहर निकलें','Exit');
  document.querySelectorAll('.lg').forEach(g=>{g.innerHTML='';[['hi','हिन्दी'],['en','English']].forEach(([c,n])=>{const b=document.createElement('button');b.textContent=n;b.className=c==lang?'on':'';b.onclick=()=>setLang(c);g.appendChild(b)})});
- $('atag').textContent=L('साइन इन करें','Sign in');$('un').placeholder=L('आपका नाम','Your name');$('urf').placeholder=L('नया खाता? दोस्त की आईडी (अगर है)','New account? Friend\'s ID (optional)');$('up').placeholder=L('पिन (कम से कम 4 अंक)','PIN (at least 4 digits)');$('si').textContent=L('साइन इन','Sign in');
- $('ahint').textContent=L('नया खिलाड़ी? बस नाम और पिन डालें — खाता अपने-आप बन जाएगा।','New player? Just enter a name and PIN — your account is created automatically.');
+ authTxt();
+
  $('certx').textContent=L('बंद करें','Close');$('homeB').textContent='🏠 '+L('होम','Home');$('ae').textContent='';
  if(ME&&$('home').style.display=='block')renderHome()}
 applyLang();refreshOffice();
@@ -904,7 +1064,7 @@ function onlineLeave(){if(!ON)return;const o=ON;ON=null;try{o.unsub&&o.unsub()}c
 // ================= COINS (virtual, no cash value) =================
 // यहीं से सारे इनाम बदल सकते हैं
 const COIN={start:500,   // नए खाते पर मिलने वाले कॉइन
-            ref:200,     // दोस्त को रेफ़र करने पर
+            ref:200,     // दोस्त के रेफ़र कोड से अकाउंट बनाकर पहली बार लॉगिन करने पर
             stake:50,    // हर ऑनलाइन मैच की एंट्री
             pay:{2:75,3:112,4:150}}; // जीतने वाले को (बाकी कंपनी का हिस्सा)
 var COINS=null,WUN=null,WID='';
@@ -915,13 +1075,10 @@ async function walletInit(){
   if(!FS||!ME)return;
   try{
     myId();if(WID==MEID&&WUN)return;walletOff();WID=MEID;
-    const u=users()[ME],rid=(u&&u.refBy)||'';
     const c=await FS.runTransaction(async tx=>{
       const me=wref(MEID),d=await tx.get(me);
-      const rd=(rid&&rid!==MEID)?await tx.get(wref(rid)):null;
       if(d.exists)return d.data().coins;
       const doc={name:MYN,coins:COIN.start,created:Date.now()};
-      if(rd&&rd.exists){doc.by=rid;tx.update(wref(rid),{coins:(rd.data().coins||0)+COIN.ref,refs:(rd.data().refs||0)+1})}
       tx.set(me,doc);return doc.coins});
     setCoins(c);
     WUN=wref(MEID).onSnapshot(s=>{if(s.exists){syncShop(s.data());setCoins(s.data().coins)}},()=>{});
@@ -953,8 +1110,8 @@ async function settleRoom(){
 function payTxt(){const p=ROOM&&ROOM.paid;if(!p||!p.w||!p.w.length)return '';
   return '\n🪙 '+p.w.map(i=>ROOM.p[i]?ROOM.p[i].name:i).join(', ')+' +'+p.amt}
 function coinInfo(){const e=$('o_ih');if(!e)return;
-  e.textContent+=' '+L('हर मैच की एंट्री '+COIN.stake+' 🪙 • जीतने पर: 2 खिलाड़ी '+COIN.pay[2]+' 🪙, 3 खिलाड़ी '+COIN.pay[3]+' 🪙, 4 खिलाड़ी '+COIN.pay[4]+' 🪙। दोस्त को साइन-अप पर आपकी आईडी डालने को कहिए — आपको +'+COIN.ref+' 🪙।',
-  'Entry '+COIN.stake+' 🪙 per match • Winner gets: 2 players '+COIN.pay[2]+' 🪙, 3 players '+COIN.pay[3]+' 🪙, 4 players '+COIN.pay[4]+' 🪙. Ask a friend to enter your ID when signing up — you get +'+COIN.ref+' 🪙.')}
+  e.textContent+=' '+L('हर मैच की एंट्री '+COIN.stake+' 🪙 • जीतने पर: 2 खिलाड़ी '+COIN.pay[2]+' 🪙, 3 खिलाड़ी '+COIN.pay[3]+' 🪙, 4 खिलाड़ी '+COIN.pay[4]+' 🪙।।',
+  'Entry '+COIN.stake+' 🪙 per match • Winner gets: 2 players '+COIN.pay[2]+' 🪙, 3 players '+COIN.pay[3]+' 🪙, 4 players '+COIN.pay[4]+' 🪙.')}
 
 // ---- gun animation (lower / load / raise)
 let gA=null;
