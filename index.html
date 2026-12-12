@@ -55,7 +55,7 @@ canvas{display:block}
 .opt button{flex:1;padding:9px 6px;border-radius:10px;border:1px solid #ffffff33;background:none;color:#fff;font-size:13px}.opt button.on{background:var(--ac);color:#111;font-weight:700}
 .how{margin:0;padding-left:18px;font-size:13px;line-height:1.7;opacity:.92}
 .tip{font-size:14px;line-height:1.5;border-left:4px solid var(--ac)}
-.medals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.md{text-align:center;padding:12px 4px;border-radius:14px;background:#ffffff12;border:1px solid #ffffff1c}.md i{display:block;font-style:normal;font-size:34px}.md b{font-size:24px;color:var(--ac)}.md small{display:block;opacity:.75;font-size:12px}
+.medals{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.md{text-align:center;padding:12px 4px;border-radius:14px;background:#ffffff12;border:1px solid #ffffff1c}.md i{display:block;font-style:normal;font-size:34px}.md b{font-size:24px;color:var(--ac)}.md small{display:block;opacity:.75;font-size:12px}
 #certv{background:#000d;z-index:30}
 .cert{max-width:420px;margin:8vh auto 0;background:#fbf6e6;color:#3a2a10;border:6px double #b8860b;border-radius:10px;padding:26px 18px;text-align:center}
 .cert h2{margin:0 0 4px;font-size:22px;color:#1d2350}.cert .nm{font-size:26px;font-weight:800;margin:10px 0}
@@ -766,7 +766,7 @@ function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1e3)
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 
 // ---- sign-in, home page, certificates & rank (data saved on this device)
-let ME=null,MEM={},RT='all';
+let ME=null,MEM={},RT='all',RW='p',RN=40,RE=false;
 const store={get(k){try{const v=localStorage.getItem(k);return v==null?MEM[k]:v}catch(e){return MEM[k]}},set(k,v){MEM[k]=v;try{localStorage.setItem(k,v)}catch(e){}}};
 const users=()=>{try{return JSON.parse(store.get('si_users')||'{}')}catch(e){return{}}};
 const saveUsers=u=>store.set('si_users',JSON.stringify(u));
@@ -899,42 +899,59 @@ $('wpP').onclick=()=>setWp('p');$('wpR').onclick=()=>setWp('r');
 function goHome(){if(!ME){showAuth();return}
    onlineLeave();$('lb').style.display='none';$('gunA').style.display='none';
  if(DRIVE)exitCar();if(started||aim>=0)leave();started=false;$('homeB').style.display='none';
- setWp(wp);renderHome();show('home');walletInit()}
+ setWp(wp);renderHome();show('home');walletInit();syncScores().then(()=>loadGlobal(true))}
 $('play').onclick=()=>{refreshOffice();$('home').style.display='none';started=true;$('homeB').style.display='block';msg(L('सीढ़ियाँ उतरकर रेंज में जाइए ⬇','Go down the stairs to the range ⬇'))};
 $('homeB').onclick=goHome;
 function goMsg(){const p=wp=='p',tA=TILT=='aim';
  if(!p)return L('राइफ़ल: फ़ोन हिलाकर (या स्क्रीन ड्रैग / जॉयस्टिक) साइट ऊपर से नीचे लाइए • पीछे की साइट (छेद) में आगे की रिंग बीच में रखिए • अंदर वाली रिंग काले गोले के ऊपर बराबर बैठाइए, फिर FIRE','Rifle: bring the sights down from above • keep the front ring centred in the rear aperture • settle the inner ring evenly around the black bull, then FIRE');
  return L('पिस्टल: साइट ऊपर से नीचे लाइए • फ़ोन दाएँ-बाएँ झुकाइए → पीछे की साइट (खाँचा) खाँचे को आगे वाली साइट के बीच में लाइए • फ़ोन ऊपर-नीचे झुकाइए → आगे की साइट खाँचे के ऊपर बराबर कीजिए • जॉयस्टिक/WASD से गोले का निचला किनारा साइट के ऊपर रखिए • फिर FIRE','Pistol: bring the sights down from above • tilt the phone left/right → rear sight (notch) to centre it around the front post • tilt up/down → front post flush with the top of the notch • joystick/WASD to rest the bull on top of the sights • then FIRE')}
 const wn=w=>w=='p'?L('पिस्टल','Pistol'):L('राइफ़ल','Rifle');
-function grade(p){return p>=90?['🥇','GOLD',L('गोल्ड','Gold')]:p>=80?['🥈','SILVER',L('सिल्वर','Silver')]:p>=70?['🥉','BRONZE',L('ब्रॉन्ज़','Bronze')]:['🎖️','PARTICIPATION',L('भागीदारी','Participation')]}
-function recordMatch(){if(!ME)return;const U=users(),u=U[ME];if(!u)return;const max=aim<2?MN*10.9:MN*10,pct=Math.round(mt/max*1000)/10;
- u.matches.push({d:Date.now(),w:wp,n:MN,s:mt,max:Math.round(max*10)/10,p:pct,est:aim<2});saveUsers(U);refreshOffice()}
+// ---- ऑल-ओवर रैंक (सब शूटर्स) और रैंक के हिसाब से मेडल
+let GL={},GT=0;
+const myUid=()=>{try{return(ME&&users()[ME]&&users()[ME].uid)||''}catch(e){return''}};
+const catKey=m=>m.w+m.n+(m.est?'e':'');
+function localGL(){const g={};Object.values(users()).forEach(u=>(u.matches||[]).forEach(m=>{const k=catKey(m),l=g[k]=g[k]||[];let x=l.find(y=>y.id==(u.uid||u.name));if(!x)l.push({id:u.uid||u.name,name:u.name,s:m.s,max:m.max});else if(m.s>x.s){x.s=m.s;x.max=m.max}}));for(const k in g)g[k].sort((a,b)=>b.s-a.s);return g}
+const GLget=()=>Object.keys(GL).length?GL:localGL();
+function rankFor(m){const l=GLget()[catKey(m)]||[],me=myUid();return 1+l.filter(x=>x.id!=me&&x.s>m.s).length}
+function grade(m){const r=rankFor(m),i=r<4?r-1:3;return[['🥇','🥈','🥉','🎖️'][i],['GOLD','SILVER','BRONZE','PARTICIPATION'][i],[L('गोल्ड','Gold'),L('सिल्वर','Silver'),L('ब्रॉन्ज़','Bronze'),L('भागीदारी','Participation')][i],i,r]}
+async function pushScore(m){if(!FS||!ME||!m)return;try{myId();const k=catKey(m),r=FS.collection('scores').doc(MEID);
+ await FS.runTransaction(async tx=>{const d=await tx.get(r),b=(d.exists&&d.data().b)||{};if(b[k]&&b[k].s>=m.s)return;b[k]={s:m.s,max:m.max,d:m.d};tx.set(r,{name:MYN,b:b},{merge:true})});loadGlobal(true)}catch(e){}}
+async function syncScores(){if(!FS||!ME)return;try{myId();const u=users()[ME],bs={};(u.matches||[]).forEach(m=>{const k=catKey(m);if(!bs[k]||m.s>bs[k].s)bs[k]={s:m.s,max:m.max,d:m.d}});if(!Object.keys(bs).length)return;
+ await FS.runTransaction(async tx=>{const r=FS.collection('scores').doc(MEID),d=await tx.get(r),b=(d.exists&&d.data().b)||{};let ch=!d.exists;for(const k in bs)if(!b[k]||b[k].s<bs[k].s){b[k]=bs[k];ch=true}if(ch)tx.set(r,{name:MYN,b:b},{merge:true})})}catch(e){}}
+async function loadGlobal(force){if(!FS)return;if(!force&&Date.now()-GT<20000)return;GT=Date.now();
+ try{const q=await FS.collection('scores').get(),g={};q.forEach(d=>{const o=d.data(),b=o.b||{};for(const k in b)(g[k]=g[k]||[]).push({id:d.id,name:o.name||'—',s:b[k].s,max:b[k].max})});for(const k in g)g[k].sort((a,b)=>b.s-a.s);GL=g;if(ME&&$('home').style.display=='block')renderHome();refreshOffice()}catch(e){}}
+function recordMatch(){if(!ME)return;const U=users(),u=U[ME];if(!u)return;const max=aim<2?MN*10.9:MN*10;
+ u.matches.push({d:Date.now(),w:wp,n:MN,s:mt,max:Math.round(max*10)/10,est:aim<2});saveUsers(U);refreshOffice();pushScore(u.matches[u.matches.length-1])}
 const fd=t=>new Date(t).toLocaleDateString(lang=='hi'?'hi-IN':'en-IN',{day:'numeric',month:'short',year:'numeric'});
-function stats(u){const m=u.matches,n=m.length;return{n,shots:m.reduce((a,x)=>a+x.n,0),best:n?Math.max(...m.map(x=>x.p)):0,avg:n?Math.round(m.reduce((a,x)=>a+x.p,0)/n*10)/10:0}}
-function board(U,w){return Object.values(U).map(x=>{const ms=x.matches.filter(m=>w=='all'||m.w==w);return{name:x.name,best:ms.length?Math.max(...ms.map(m=>m.p)):0,n:ms.length}}).filter(x=>x.n).sort((a,b)=>b.best-a.best)}
+function stats(u){const m=u.matches,n=m.length;return{n,shots:m.reduce((a,x)=>a+x.n,0),best:n?Math.max(...m.map(x=>x.s)):0,avg:n?Math.round(m.reduce((a,x)=>a+x.s,0)/n*10)/10:0}}
 function renderHome(){const U=users(),u=U[ME];if(!u)return;renderMode();applyTab();const S=stats(u);
  $('lo').textContent=L('साइन आउट','Sign out');
  $('av').textContent=u.name.trim()[0].toUpperCase();
  $('hw').textContent=L('नमस्ते, ','Hello, ')+u.name+' 👋';
  $('hl').textContent=L('लेवल ','Level ')+(1+Math.floor(S.shots/100))+' • '+(S.shots%100)+'/100 XP';$('xpb').style.width=(S.shots%100)+'%';
- $('stats').innerHTML=[[S.n,L('मैच','Matches')],[S.best+'%',L('बेस्ट स्कोर','Best score')],[S.avg+'%',L('औसत','Average')],[S.shots,L('कुल शॉट','Total shots')]].map(x=>`<div class="st"><b>${x[0]}</b><small>${x[1]}</small></div>`).join('');
+ $('stats').innerHTML=[[S.n,L('मैच','Matches')],[S.best,L('बेस्ट स्कोर','Best score')],[S.avg,L('औसत स्कोर','Avg score')],[S.shots,L('कुल शॉट','Total shots')]].map(x=>`<div class="st"><b>${x[0]}</b><small>${x[1]}</small></div>`).join('');
  $('t_w').textContent=L('आप क्या खेलना चाहते हैं?','What do you want to shoot?');
  $('wpPn').textContent=L('पिस्टल','Pistol');$('wpPd').textContent=L('10 मी. एयर पिस्टल','10 m Air Pistol');
  $('wpRn').textContent=L('राइफ़ल','Rifle');$('wpRd').textContent=L('10 मी. एयर राइफ़ल','10 m Air Rifle');
  $('play').textContent=L('▶ खेल शुरू करें','▶ Start Game');
- $('t_c').textContent=L('🏅 सर्टिफिकेट','🏅 Certificates');$('t_r').textContent=L('🏆 रैंक','🏆 Leaderboard');
- const mc3=[0,0,0];u.matches.forEach(m=>{const g=m.p>=90?0:m.p>=80?1:m.p>=70?2:-1;if(g>=0)mc3[g]++});
+ $('t_c').textContent=L('🏅 सर्टिफिकेट','🏅 Certificates');$('t_r').textContent=L('🏆 ऑल-ओवर रैंक','🏆 All-over Rank');
+ const mc4=[0,0,0,0];u.matches.forEach(m=>mc4[grade(m)[3]]++);
  $('t_m').textContent=L('🏅 मेरे मेडल्स','🏅 My Medals');
- $('medals').innerHTML=[['🥇',L('गोल्ड','Gold')],['🥈',L('सिल्वर','Silver')],['🥉',L('ब्रॉन्ज़','Bronze')]].map((x,i)=>`<div class="md"><i>${x[0]}</i><b>${mc3[i]}</b><small>${x[1]}</small></div>`).join('')+`<div class="hint" style="grid-column:1/-1;margin:0">${L('90%+ गोल्ड, 80%+ सिल्वर, 70%+ ब्रॉन्ज़। आपके मेडल और सर्टिफिकेट रेंज के COACH OFFICE की दीवार पर भी लगते हैं 🏆','90%+ Gold, 80%+ Silver, 70%+ Bronze. Your medals and certificates are also displayed on the COACH OFFICE wall in the range 🏆')}</div>`;
+ $('medals').innerHTML=[['🥇',L('गोल्ड','Gold')],['🥈',L('सिल्वर','Silver')],['🥉',L('ब्रॉन्ज़','Bronze')],['🎖️',L('भागीदारी','Participation')]].map((x,i)=>`<div class="md"><i>${x[0]}</i><b>${mc4[i]}</b><small>${x[1]}</small></div>`).join('')+`<div class="hint" style="grid-column:1/-1;margin:0">${L('सभी शूटर्स में सबसे ज़्यादा स्कोर वाले को गोल्ड, उससे कम को सिल्वर, उससे कम को ब्रॉन्ज़; चौथे और बाकी सबको भागीदारी सर्टिफिकेट। आपके मेडल और सर्टिफिकेट रेंज के COACH OFFICE की दीवार पर भी लगते हैं 🏆','Highest score among all shooters gets Gold, the next Silver, the next Bronze; 4th and below get a Participation certificate. Your medals and certificates are also displayed on the COACH OFFICE wall in the range 🏆')}</div>`;
  const ms=u.matches.map((m,i)=>({...m,i})).reverse();
- $('certs').innerHTML=ms.length?ms.slice(0,15).map(m=>{const g=grade(m.p);return `<div class="row" data-i="${m.i}" style="cursor:pointer"><span>${g[0]} ${g[2]}<br><small>${wn(m.w)} • ${m.n} ${L('शॉट','shots')} • ${fd(m.d)}</small></span><b>${m.s}</b></div>`}).join(''):`<div class="empty">${L('अभी कोई सर्टिफिकेट नहीं। कोई मैच पूरा करके पहला सर्टिफिकेट पाइए!','No certificates yet. Finish a match to earn your first one!')}</div>`;
+ $('certs').innerHTML=ms.length?ms.slice(0,15).map(m=>{const g=grade(m);return `<div class="row" data-i="${m.i}" style="cursor:pointer"><span>${g[0]} ${g[2]}<br><small>${wn(m.w)} • ${m.n} ${L('शॉट','shots')} • ${fd(m.d)}</small></span><b>${m.s}/${m.max}</b></div>`}).join(''):`<div class="empty">${L('अभी कोई सर्टिफिकेट नहीं। कोई मैच पूरा करके पहला सर्टिफिकेट पाइए!','No certificates yet. Finish a match to earn your first one!')}</div>`;
  $('certs').querySelectorAll('[data-i]').forEach(r=>r.onclick=()=>showCert(+r.dataset.i));
- $('rtabs').innerHTML='';[['all',L('सभी','All')],['p','🔫 '+L('पिस्टल','Pistol')],['r','🎯 '+L('राइफ़ल','Rifle')]].forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n;b.className=RT==k?'on':'';b.onclick=()=>{RT=k;renderHome()};$('rtabs').appendChild(b)});
- const all=board(U,RT),mine=all.findIndex(x=>x.name==u.name);
- $('ranks').innerHTML=all.length?(mine>=0?`<div style="margin-bottom:8px">${L('आपकी रैंक','Your rank')}: <b style="color:var(--ac)">#${mine+1}</b></div>`:'')+all.slice(0,10).map((x,i)=>`<div class="row${x.name==u.name?' me':''}"><span>${i<3?['🥇','🥈','🥉'][i]:'#'+(i+1)} ${esc(x.name)}</span><b>${x.best}%</b></div>`).join(''):`<div class="empty">${L('अभी कोई रैंक नहीं। मैच खेलिए और लीडरबोर्ड में जगह बनाइए!','No ranks yet. Play a match and get on the leaderboard!')}</div>`;
- const A=board(U,'all'),hasP=u.matches.some(m=>m.w=='p'),hasR=u.matches.some(m=>m.w=='r'),top=A.length>1&&A[0].name==u.name;
+ {const mk=(arr,cur,fn)=>{const d=document.createElement('div');d.className='tabs';d.style.marginBottom='6px';arr.forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n;b.className=cur===k?'on':'';b.onclick=()=>{fn(k);renderHome();loadGlobal()};d.appendChild(b)});return d};
+ const rt=$('rtabs');rt.innerHTML='';rt.style.display='block';
+ rt.appendChild(mk([['p','🔫 '+L('पिस्टल','Pistol')],['r','🎯 '+L('राइफ़ल','Rifle')]],RW,k=>RW=k));
+ rt.appendChild(mk([[40,'40 '+L('शॉट','shots')],[60,'60 '+L('शॉट','shots')]],RN,k=>RN=k));
+ rt.appendChild(mk([[false,L('सामान्य','Normal')],[true,'EST']],RE,k=>RE=k))}
+ const lst=(GLget()[RW+RN+(RE?'e':'')]||[]).map(x=>({...x})),me=myUid();{let r=0,pv=null;lst.forEach((x,i)=>{if(x.s!==pv){r=i+1;pv=x.s}x.r=r})}
+ const mi=lst.findIndex(x=>x.id==me),rowH=x=>`<div class="row${x.id==me?' me':''}"><span>${x.r<=3?['🥇','🥈','🥉'][x.r-1]:'#'+x.r} ${esc(x.name)}</span><b>${x.s}/${x.max}</b></div>`;
+ $('ranks').innerHTML=lst.length?`<div style="margin-bottom:8px">${L('कुल शूटर्स','Total shooters')}: <b style="color:var(--ac)">${lst.length}</b>`+(mi>=0?` • ${L('आपकी रैंक','Your rank')}: <b style="color:var(--ac)">#${lst[mi].r}</b>`:'')+`</div>`+lst.slice(0,10).map(rowH).join('')+(mi>=10?`<div class="empty" style="text-align:center">⋯</div>`+rowH(lst[mi]):''):`<div class="empty">${L('इस कैटेगरी में अभी कोई रैंक नहीं। मैच खेलिए और लीडरबोर्ड में जगह बनाइए!','No ranks in this category yet. Play a match and get on the leaderboard!')}</div>`;
+ const hasP=u.matches.some(m=>m.w=='p'),hasR=u.matches.some(m=>m.w=='r'),G=GLget(),top=Object.keys(G).some(k=>G[k].length>1&&G[k][0].id==myUid()),hasG=u.matches.some(m=>grade(m)[3]==0);
  $('t_b').textContent=L('🎖️ उपलब्धियाँ','🎖️ Achievements');
- $('badges').innerHTML=[['🎯',L('पहला मैच','First match'),S.n>=1],['🔟',L('10 मैच','10 matches'),S.n>=10],['💯',L('100 शॉट','100 shots'),S.shots>=100],['🥇',L('90%+ स्कोर','90%+ score'),S.best>=90],['🔫🎯',L('पिस्टल + राइफ़ल दोनों','Pistol + Rifle'),hasP&&hasR],['👑',L('रैंक #1','Rank #1'),top]].map(b=>`<div class="bd${b[2]?' on':''}"><i>${b[0]}</i>${b[1]}</div>`).join('');
+ $('badges').innerHTML=[['🎯',L('पहला मैच','First match'),S.n>=1],['🔟',L('10 मैच','10 matches'),S.n>=10],['💯',L('100 शॉट','100 shots'),S.shots>=100],['🥇',L('गोल्ड मेडल','Gold medal'),hasG],['🔫🎯',L('पिस्टल + राइफ़ल दोनों','Pistol + Rifle'),hasP&&hasR],['👑',L('रैंक #1','Rank #1'),top]].map(b=>`<div class="bd${b[2]?' on':''}"><i>${b[0]}</i>${b[1]}</div>`).join('');
  $('t_s').textContent=L('⚙️ सेटिंग्स','⚙️ Settings');
  $('sets').innerHTML=`<div class="opt"><span>${L('आवाज़','Sound')}</span><button data-s="1" class="${SND?'on':''}">🔊 ${L('चालू','On')}</button><button data-s="0" class="${SND?'':'on'}">🔇 ${L('बंद','Off')}</button></div><div class="hint" style="margin:0">${L('पिस्टल: फ़ोन दाएँ-बाएँ = पीछे की साइट, ऊपर-नीचे = आगे की साइट। जॉयस्टिक / WASD से बंदूक घुमाइए।','Pistol: tilt left/right = rear sight, up/down = front sight. Joystick / WASD aims the gun.')}</div>`+refBlock();
  $('sets').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{SND=b.dataset.s=='1';saveSet();renderHome()});
@@ -943,8 +960,8 @@ function renderHome(){const U=users(),u=U[ME];if(!u)return;renderMode();applyTab
  $('how').innerHTML=[L('खाली लेन (1, 5, 9, 12) के पास जाकर AIM (F) दबाइए','Walk to an empty lane (1, 5, 9, 12) and press AIM (F)'),L('40 या 60 शॉट का मैच चुनिए','Choose a 40 or 60-shot match'),L('पिस्टल: फ्रंट पोस्ट को खाँचे में बीच में और ऊपर से बराबर रखिए','Pistol: keep the front post centred in the notch and flush on top'),L('गोले का निचला किनारा साइट के ऊपर रखिए, फिर FIRE (Space)','Rest the bull on top of the sights, then FIRE (Space)'),L('हर शॉट के बाद: नीचे रखें → लोड → उठाएँ','After every shot: Lower → Load → Raise'),L('जितनी बढ़िया साइट अलाइनमेंट, उतना बढ़िया स्कोर','Better sight alignment = better score')].map(x=>`<li>${x}</li>`).join('');
  const tips=[L('साँस छोड़ते हुए हल्के से ट्रिगर दबाइए।','Squeeze the trigger gently as you breathe out.'),L('फ्रंट साइट पर फ़ोकस रखिए, निशाना थोड़ा धुँधला रहेगा — यही सही है।','Focus on the front sight; a slightly blurry target is correct.'),L('दोनों तरफ़ की खाली जगह बराबर हो — हरा ✓ दिखे तब फ़ायर कीजिए।','Equal gaps on both sides — fire when you see the green ✓.'),L('लगातार अभ्यास से रैंक ऊपर जाती है।','Steady practice moves you up the ranks.')];
  $('tip').innerHTML='💡 <b>'+L('आज की टिप','Tip of the day')+':</b> '+tips[new Date().getDate()%tips.length];homeExtras()}
-function showCert(i){const u=users()[ME],m=u.matches[i];if(!m)return;const g=grade(m.p);
- $('certc').innerHTML=`<div style="font-size:44px">${g[0]}</div><h2>CERTIFICATE</h2><div style="letter-spacing:2px;font-size:13px">SHOTARENA</div><div style="margin-top:14px">${L('यह सर्टिफिकेट प्रदान किया जाता है','This certificate is awarded to')}</div><div class="nm">${esc(u.name)}</div><div>${m.w=='p'?L('10 मीटर एयर पिस्टल','10 m Air Pistol'):L('10 मीटर एयर राइफ़ल','10 m Air Rifle')} • ${m.n} ${L('शॉट मैच','shot match')}</div><div style="font-size:22px;font-weight:800;margin:10px 0">${m.s} / ${m.max} (${m.p}%)</div><div><b>${g[1]}</b></div><div style="margin-top:10px;font-size:13px">${fd(m.d)}</div>`;$('certv').style.display='block'}
+function showCert(i){const u=users()[ME],m=u.matches[i];if(!m)return;const g=grade(m);
+ $('certc').innerHTML=`<div style="font-size:44px">${g[0]}</div><h2>CERTIFICATE</h2><div style="letter-spacing:2px;font-size:13px">SHOTARENA</div><div style="margin-top:14px">${L('यह सर्टिफिकेट प्रदान किया जाता है','This certificate is awarded to')}</div><div class="nm">${esc(u.name)}</div><div>${m.w=='p'?L('10 मीटर एयर पिस्टल','10 m Air Pistol'):L('10 मीटर एयर राइफ़ल','10 m Air Rifle')} • ${m.n} ${L('शॉट मैच','shot match')}</div><div style="font-size:22px;font-weight:800;margin:10px 0">${m.s} / ${m.max}</div><div><b>${g[1]}</b></div><div style="font-size:13px;margin-top:4px">${L('रैंक','Rank')} #${g[4]}</div><div style="margin-top:10px;font-size:13px">${fd(m.d)}</div>`;$('certv').style.display='block'}
 $('certx').onclick=()=>{$('certv').style.display='none'};
 
 // ---- shot cycle: fire -> lower -> load -> raise
@@ -965,14 +982,14 @@ function setPName(){if(P.nmS){P.remove(P.nmS);P.nmS=null}let n='';try{n=ME?users
 function refreshOffice(){setPName();while(OFFG.children.length)OFFG.remove(OFFG.children[0]);
  let u=null;try{u=ME?users()[ME]:null}catch(e){}
  const nm=u?u.name.toUpperCase().slice(0,18):'SHOTARENA',ms=u?u.matches:[];
- const gr=p=>p>=90?0:p>=80?1:p>=70?2:-1,GN=['GOLD MEDAL','SILVER MEDAL','BRONZE MEDAL','PARTICIPATION'];
+ const GN=['GOLD MEDAL','SILVER MEDAL','BRONZE MEDAL','PARTICIPATION'];
  const last=ms.slice(-6).reverse();
  [['b',-13.3],['b',-12.1],['b',-10.9],['b',-9.7],['l',3.5],['l',7.2]].forEach((sl,k)=>{const m=last[k];let t;
-  if(m){const g=gr(m.p);t='CERTIFICATE\n'+nm+'\n'+(m.w=='p'?'AIR PISTOL':'AIR RIFLE')+' • '+m.n+' SHOTS\n'+m.s+' / '+m.max+' ('+m.p+'%)\n'+GN[g<0?3:g]}
+  if(m){const g=grade(m)[3];t='CERTIFICATE\n'+nm+'\n'+(m.w=='p'?'AIR PISTOL':'AIR RIFLE')+' • '+m.n+' SHOTS\n'+m.s+' / '+m.max+'\n'+GN[g]}
   else if(k==0&&!ms.length)t='CERTIFICATE\n'+nm+'\nPlay a match to\nearn your first\ncertificate';
   else return;
   wsign(t,.95,.7,26,sl[0],sl[1],1.75)});
- ms.map(m=>gr(m.p)).filter(g=>g>=0).slice(-18).forEach((i,n)=>{const r=Math.floor(n/6),c=n%6,g=new T.Group();
+ ms.map(m=>{const i=grade(m)[3];return i<3?i:-1}).filter(g=>g>=0).slice(-18).forEach((i,n)=>{const r=Math.floor(n/6),c=n%6,g=new T.Group();
   const d=new T.Mesh(new T.CylinderGeometry(.08,.08,.02,18),new T.MeshStandardMaterial({color:[0xd4af37,0xc0c0c0,0xcd7f32][i],roughness:.35,metalness:.4}));d.rotation.x=Math.PI/2;g.add(d);
   box(.06,.16,.01,[0xcc2222,0x1d4fa3,0xeeeeee][i],0,.13,-.01,g);g.position.set(-14.38,1.15+r*.32,4.55+c*.36);g.rotation.y=Math.PI/2;OFFG.add(g)});
  OFFG.add(sign(nm+'\nMEDALS & CERTIFICATES',2.3,.5,'#1d2350','#fff',17,-14.37,2.2,5.45,Math.PI/2))}
@@ -1242,7 +1259,7 @@ function applyTab(){const w=document.querySelector('#home .wrap'),k=[...w.childr
    const nv=document.createElement('div');nv.id='nav';$('home').appendChild(nv)}
  k.forEach(e=>{if(e.dataset.s)e.style.display=e.dataset.s==HT?'':'none'});
  const T=[['home','🏠',L('होम','Home')],['shop','🧑‍🎤',L('कैरेक्टर','Characters')],['medals','🏅',L('मेडल','Medals')],['ranks','🏆',L('रैंक','Ranks')],['more','⚙️',L('सेटिंग्स','Settings')]];
- const nv=$('nav');nv.innerHTML='';T.forEach(([id,ic,tx])=>{const b=document.createElement('button');b.className=id==HT?'on':'';b.innerHTML='<b>'+ic+'</b>'+tx;b.onclick=()=>{HT=id;applyTab();if(id=='shop')renderShop();scrollTo(0,0);$('home').scrollTop=0};nv.appendChild(b)})}
+ const nv=$('nav');nv.innerHTML='';T.forEach(([id,ic,tx])=>{const b=document.createElement('button');b.className=id==HT?'on':'';b.innerHTML='<b>'+ic+'</b>'+tx;b.onclick=()=>{HT=id;applyTab();if(id=='shop')renderShop();if(id=='ranks'||id=='medals')loadGlobal();scrollTo(0,0);$('home').scrollTop=0};nv.appendChild(b)})}
 // ---- skip the opening sign-in screen if a player already signed in on this device
 addEventListener('pointerdown',()=>{try{ac().resume()}catch(e){}},{once:true});
 try{const n=store.get('si_last');if(n&&users()[n.toLowerCase()]){ME=n.toLowerCase();goHome()}else showAuth()}catch(e){showAuth()}
