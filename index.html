@@ -74,6 +74,18 @@ canvas{display:block}
 #nav button{flex:1;background:none;border:0;color:#9aa;padding:9px 2px;font:600 11px sans-serif;display:flex;flex-direction:column;gap:2px;align-items:center}
 #nav button b{font-size:20px;font-weight:400}#nav button.on{color:#fff}
 #home .wrap{padding-bottom:84px}
+
+#actB{bottom:calc(env(safe-area-inset-bottom,0px) + 288px);background:#8e44ad;color:#fff;font-size:14px;line-height:1.2;display:none;box-shadow:0 3px 10px #0006}
+#twShop{display:none;position:fixed;inset:0;z-index:40;background:#000a;align-items:flex-end;justify-content:center;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#twShop.on{display:flex}
+.twBox{width:min(520px,100%);max-height:88%;overflow-y:auto;-webkit-overflow-scrolling:touch;background:linear-gradient(160deg,#252d49,#141a2b);border:1px solid #ffffff2a;border-radius:20px 20px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom,0px) + 16px);box-sizing:border-box}
+.twHd{display:flex;align-items:center;gap:10px;margin-bottom:10px}.twHd b{flex:1;font-size:17px;color:var(--ac)}.twHd span{font-weight:700;background:#ffffff1a;border-radius:14px;padding:5px 11px;font-size:14px}
+#twX{background:none;border:1px solid #fff6;color:#fff;border-radius:50%;width:34px;height:34px;font-size:16px}
+.twI{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#ffffff12;border:1px solid #ffffff18;margin-bottom:8px}
+.twI .e{font-size:30px;width:38px;text-align:center}.twI b{flex:1;font-size:15px}.twI i{font-style:normal;font-weight:700;color:var(--ac);font-size:14px;white-space:nowrap}
+.twI button{padding:9px 16px;border:0;border-radius:12px;font-weight:700;font-size:14px;background:var(--ac);color:#111}.twI button:active{transform:translateY(2px)}
+#twN{min-height:20px;font-size:13px;text-align:center;margin-top:4px}
+#twToast{display:none;position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:16px;font-weight:600;font-size:14px;z-index:41;text-align:center;max-width:88vw;pointer-events:none;border:1px solid #ffffff30}
 </style></head><body>
 <div id="hud"></div><div id="menu"><h2 id="mt"></h2><div id="mb" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"></div><button id="mx">बाहर निकलें</button></div><div id="msg"></div><canvas id="shotv" width="240" height="240"></canvas><canvas id="sight" width="440" height="440"></canvas>
 <div id="joy"><div id="knob"></div></div>
@@ -123,6 +135,9 @@ canvas{display:block}
 <div id="lb"></div><canvas id="gunA" width="560" height="400"></canvas>
 <div id="certv" class="scr"><div class="cert" id="certc"></div><div style="text-align:center;margin-top:16px"><button id="certx" class="ghost"></button></div></div>
 <button id="homeB"></button>
+<button id="actB" class="b"></button>
+<div id="twShop"><div class="twBox"><div class="twHd"><b id="twT"></b><span id="twC"></span><button id="twX">✕</button></div><div id="twList"></div><div id="twN"></div></div></div>
+<div id="twToast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -238,6 +253,43 @@ const acadBlock=(x,z)=>{const a=Math.abs(x);return(a<15.15&&z>-11.65&&z<19.95)||
 function walkOK(x,z){return !acadBlock(x,z)&&inPoly(x,z)&&!inHouse(x,z)}
 function driveOK(x,z){return !nearAcad(x,z)&&inPoly(x,z)&&roadD(x,z)<-.3}
 function pathAt(p,s){let i=0;while(i<p.L.length-1&&s>p.L[i+1])i++;const a=p.pt[i],b=p.pt[Math.min(i+1,p.pt.length-1)],l=(p.L[i+1]-p.L[i])||1,t=(s-p.L[i])/l,dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l;return{x:a[0]+(b[0]-a[0])*t,z:a[1]+(b[1]-a[1])*t,dx,dz}}
+// ---- TOWN SITES: 5 tea stalls on the main highway + 6 restaurants (chosen BEFORE houses/trees so nothing overlaps them)
+const TSITES=[];
+const siteHit=(x,z,m=0)=>{for(const s of TSITES)if(x>s.x0-m&&x<s.x1+m&&z>s.z0-m&&z<s.z1+m)return true;return false};
+(function(){
+ const AV=[[663,104],[692,494],[686,325],[1255,312],[1402,36],[713,430],[1120,478],[700,128],[640,496],[640,474]].map(([a,b])=>[MX(a),MZ(b)]);
+ const nearAv=(x,z,r)=>AV.some(([a,b])=>Math.hypot(a-x,b-z)<r);
+ const SP={tea:{W:5.6,D:3.8},rest:{W:10.6,D:8.4}};
+ const clash=(c,m)=>TSITES.some(s=>c.x0-m<s.x1&&c.x1+m>s.x0&&c.z0-m<s.z1&&c.z1+m>s.z0);
+ function cands(ri,kind){const r=RD[ri],out=[],{W,D}=SP[kind];let acc=0;
+  for(let i=1;i<r.p.length;i++){const[ax,az]=r.p[i-1],[bx,bz]=r.p[i],l=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/l,dz=(bz-az)/l;
+   for(let t=6;t<l-6;t+=5)for(const q of[1,-1]){
+    const nx=dz*q,nz=-dx*q,axX=Math.abs(nx)>Math.abs(nz),hx=axX?D/2:W/2,hz=axX?W/2:D/2,off=r.w/2+4+(axX?hx:hz);
+    const cx=ax+dx*t+nx*off,cz=az+dz*t+nz*off,x0=cx-hx,x1=cx+hx,z0=cz-hz,z1=cz+hz,e=.7;
+    let good=true;
+    for(const[px,pz]of[[x0-e,z0-e],[x1+e,z0-e],[x0-e,z1+e],[x1+e,z1+e],[cx,z0-e],[cx,z1+e],[x0-e,cz],[x1+e,cz],[cx,cz]]){
+     if(!inPoly(px,pz)||roadD(px,pz)<2.4||inPark(px,pz,2)){good=false;break}}
+    if(!good)continue;
+    if(x1+e>-31&&x0-e<23&&z1+e>-18&&z0-e<60)continue;
+    if(nearAv(cx,cz,kind=='tea'?13:17))continue;
+    out.push({ri,arc:acc+t,cx,cz,x0,x1,z0,z1,fx:-nx,fz:-nz,axX,side:q})}
+   acc+=l}
+  return out}
+ function put(c,kind,i){const{W,D}=SP[kind],th=c.axX?(c.fx>0?Math.PI/2:-Math.PI/2):(c.fz>0?0:Math.PI);
+  TSITES.push({k:kind,i,cx:c.cx,cz:c.cz,th,W,D,x0:c.x0,x1:c.x1,z0:c.z0,z1:c.z1});addHouse(c.x0,c.x1,c.z0,c.z1)}
+ // tea stalls: spread along the main highway (RD[0]), alternating sides
+ const tc=cands(0,'tea');
+ if(tc.length){const lo=tc[0].arc,hi=tc[tc.length-1].arc;
+  for(let k=0;k<5;k++){const tg=lo+(hi-lo)*(k+.5)/5,want=k%2?-1:1;let best=null,bd=1e9;
+   for(const c of tc){if(clash(c,4))continue;const d=Math.abs(c.arc-tg)+(c.side==want?0:30);if(d<bd){bd=d;best=c}}
+   if(best)put(best,'tea',k)}}
+ // restaurants: the 6 closest valid spots to the academy, spread apart
+ const all=[];[1,2,3,4,5,6,7,9,10,11].forEach(ri=>all.push(...cands(ri,'rest')));
+ all.sort((a,b)=>Math.hypot(a.cx,a.cz-27)-Math.hypot(b.cx,b.cz-27));
+ for(const gap of[45,30,18]){let n=TSITES.filter(s=>s.k=='rest').length;
+  for(const c of all){if(n>=6)break;if(clash(c,4)||TSITES.some(s=>Math.hypot(s.cx-c.cx,s.cz-c.cz)<(s.k=='rest'?gap:24)))continue;put(c,'rest',n++)}
+  if(n>=6)break}
+})();
 let PCAR=null;
 (function(){
  const ms={},mt=c=>ms[c]||(ms[c]=new T.MeshLambertMaterial({color:c})),bs=c=>new T.MeshBasicMaterial({color:c});
@@ -314,7 +366,7 @@ let PCAR=null;
  const fc=document.createElement('canvas');fc.width=64;fc.height=128;{const g=fc.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,64,128);for(let f=0;f<4;f++){g.fillStyle='#0000001a';g.fillRect(0,f*32+29,64,3);for(let i=0;i<2;i++){g.fillStyle='#f4f4f0';g.fillRect(6+i*30,f*32+6,22,18);g.fillStyle='#55728a';g.fillRect(8+i*30,f*32+8,18,14)}}}
  const fmat=new T.MeshLambertMaterial({map:new T.CanvasTexture(fc)}),rmat=new T.MeshLambertMaterial({color:0xb9b6b0});
  const HS=[];for(let x=X0+100;x<X1-100;x+=10)for(let z=Z0+100;z<Z1-100;z+=10){const cx=x+(rnd()-.5)*2,cz=z+(rnd()-.5)*2,w=6.5+rnd()*2.6,d=6.5+rnd()*2.6;
-  if(cx>-29&&cx<21&&cz>-16&&cz<58)continue;let ok2=true;
+  if(cx>-29&&cx<21&&cz>-16&&cz<58)continue;let ok2=!siteHit(cx,cz,Math.max(w,d)/2+1.5);
   for(const[a,b]of[[0,0],[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1],[-1,0],[1,0]]){const qx=cx+a*w/2,qz=cz+b*d/2;if(roadD(qx,qz)<1.8||inPark(qx,qz,1.5)){ok2=false;break}}
   if(ok2)HS.push([cx,cz,w,d,5.6+Math.floor(rnd()*3.2)*3.1])}
  const hg=new T.BoxGeometry(1,1,1);hg.translate(0,.5,0);
@@ -325,7 +377,7 @@ let PCAR=null;
  const pr=new T.InstancedMesh(new T.BoxGeometry(1,.5,1),new T.MeshLambertMaterial({color:0x9d9a94}),HS.length);HS.forEach(([x,z,w,d,h],i)=>pr.setMatrixAt(i,mtx(x,G+h+.25,z,0,w,1,d)));sc.add(pr);
  // ---- trees along the roads + street lights on the big roads
  const LMP=[];RD.forEach(r=>{if(r.k=='l'||r.ring)return;for(let i=1;i<r.p.length;i++){const[ax,az]=r.p[i-1],[bx,bz]=r.p[i],l=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/l,dz=(bz-az)/l;
-  for(let t=6;t<l-4;t+=15)[-1,1].forEach(q=>{const o=q*(r.w/2+1.1),x=ax+dx*t+dz*o,z=az+dz*t-dx*o;if(nearAcad(x,z)||roadD(x,z)<.3)return;if(rnd()<.55)TREES.push([x,z,.8+rnd()*.5]);else if(r.k!='r')LMP.push([x,z,Math.atan2(dx*q,dz*q)])})}});
+  for(let t=6;t<l-4;t+=15)[-1,1].forEach(q=>{const o=q*(r.w/2+1.1),x=ax+dx*t+dz*o,z=az+dz*t-dx*o;if(nearAcad(x,z)||roadD(x,z)<.3||siteHit(x,z,1.8))return;if(rnd()<.55)TREES.push([x,z,.8+rnd()*.5]);else if(r.k!='r')LMP.push([x,z,Math.atan2(dx*q,dz*q)])})}});
  const TT=new T.InstancedMesh(new T.CylinderGeometry(.16,.22,2.4,6),new T.MeshLambertMaterial({color:0x5a3d22}),TREES.length),TF=new T.InstancedMesh(new T.IcosahedronGeometry(1.5,1),new T.MeshLambertMaterial({color:0xffffff}),TREES.length);
  TREES.forEach(([x,z,s],i)=>{TT.setMatrixAt(i,mtx(x,G+1.2*s,z,0,s,s,s));TF.setMatrixAt(i,mtx(x,G+3.2*s,z,rnd()*3,s,s*.9,s));TF.setColorAt(i,col.setHSL(.3+rnd()*.05,.45,.28+rnd()*.08))});sc.add(TT,TF);
  const LP=new T.InstancedMesh(new T.BoxGeometry(.14,6,.14),new T.MeshLambertMaterial({color:0x3a3f46}),LMP.length),LH=new T.InstancedMesh(new T.BoxGeometry(.5,.15,.3),bs(0xfff0b0),LMP.length);
@@ -346,7 +398,7 @@ let PCAR=null;
  function bike(c,sh){const g=new T.Group();
   xb(1.6,.3,.3,c,0,.65,0,g);xb(.5,.35,.3,c,.25,.9,0,g);xb(.06,.12,.2,hl,.85,.85,0,g);xb(.06,.1,.2,tl,-.82,.8,0,g);
   wheel(g,.62,0,.3,.1);wheel(g,-.62,0,.3,.1);xb(.3,.5,.3,0x222222,0,.9,.0,g).visible=false;
-  xb(.3,.6,.4,sh,-.12,1.25,0,g);xb(.22,.22,.22,0xc08a60,-.05,1.72,0,g);xb(.26,.14,.26,0x111111,-.05,1.86,0,g);xb(.32,.45,.3,0x2a3550,.1,.85,0,g);return g}
+  g.rider=[xb(.3,.6,.4,sh,-.12,1.25,0,g),xb(.22,.22,.22,0xc08a60,-.05,1.72,0,g),xb(.26,.14,.26,0x111111,-.05,1.86,0,g),xb(.32,.45,.3,0x2a3550,.1,.85,0,g)];return g}
  function truck(c){const g=new T.Group();
   xb(5.6,2.4,2.4,0xe9e4d8,-1.4,2.0,0,g);xb(1.8,1.8,2.3,c,2.3,1.6,0,g);xb(.06,.7,2.0,gl,3.22,2.0,0,g);xb(7.9,.3,2.1,0x333333,.2,.7,0,g);
   [.8,-.8].forEach(z=>{xb(.06,.16,.4,hl,3.2,1.0,z,g);xb(.06,.16,.4,tl,-4.2,.9,z,g)});
@@ -355,14 +407,15 @@ let PCAR=null;
   xb(9,2.5,2.5,c,0,1.85,0,g);xb(9.04,.85,2.54,gl,0,2.35,0,g);xb(.06,.8,2.3,gl,4.5,2.2,0,g);
   [.8,-.8].forEach(z=>{xb(.06,.18,.4,hl,4.5,.95,z,g);xb(.06,.18,.4,tl,-4.5,.95,z,g)});
   [3,-3].forEach(x=>[1.1,-1.1].forEach(z=>wheel(g,x,z,.5,.3)));return g}
- // ---- traffic follows the real roads (keeps to the left)
+ {const _c=car,_a=auto,_b=bike,_t=truck,_u=bus;car=function(c,b){const g=_c(c,b);g.kind='car';return g};auto=function(){const g=_a();g.kind='auto';return g};bike=function(c,s){const g=_b(c,s);g.kind='bike';return g};truck=function(c){const g=_t(c);g.kind='truck';return g};bus=function(c){const g=_u(c);g.kind='bus';return g}}
+// ---- traffic follows the real roads (keeps to the left)
  const mkPath=pts=>{const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));const p={pt:pts,L,len:L[L.length-1]};PATHS.push(p);return p};
  const NH=mkPath(RD[0].p),CH=mkPath(RD[1].p),S6=mkPath(RD[4].p),SV=mkPath(RD[3].p);
  const TR=[[NH,1,6.6,13,[()=>truck(0xd9702a),()=>bus(0xd5362b),()=>car(0xe9e9e9),()=>truck(0x2b7a4b)]],[NH,1,2.6,10,[()=>car(0x2b5fb3,1),()=>bike(0xb23a3a,0x2d7a4a),()=>auto(),()=>car(0x3a3a3f)]],
   [NH,-1,6.6,13,[()=>bus(0x1f6fb3),()=>truck(0x8a5a2b),()=>car(0xf2c230)]],[NH,-1,2.6,10,[()=>auto(),()=>car(0xc0c0c0,1),()=>bike(0x222222,0xd9a038),()=>car(0x7a1f2d)]],
   [CH,1,2.4,8,[()=>auto(),()=>car(0x2b5fb3),()=>bike(0x1d4fa3,0xe8e8e8)]],[CH,-1,2.4,8,[()=>car(0xe9e9e9,1),()=>auto(),()=>bus(0xd5362b)]],
   [S6,1,1.6,5,[()=>bike(0xb23a3a,0x2d7a4a),()=>auto()]],[S6,-1,1.6,5,[()=>car(0x3a3a3f)]],[SV,1,1.4,5,[()=>bike(0x222222,0xd9a038)]],[SV,-1,1.4,5,[()=>auto()]]];
- TR.forEach(([p,dir,off,sp,mk])=>mk.forEach((f,i)=>{const g=f();sc.add(g);TRAFFIC.push({g,p,dir,off:dir*off,sp:sp*(.9+rnd()*.2),s:(i+rnd()*.5)/mk.length*p.len})}));
+ TR.forEach(([p,dir,off,sp,mk])=>mk.forEach((f,i)=>{const g=f();sc.add(g);TRAFFIC.push({g,f,p,dir,off:dir*off,sp:sp*(.9+rnd()*.2),s:(i+rnd()*.5)/mk.length*p.len})}));
  // ---- traffic signals at the main crossings (vehicles stop on red)
  const near=(r,x,z)=>{let best=null,bd=1e9;for(let i=1;i<r.p.length;i++){const[ax,az]=r.p[i-1],[bx,bz]=r.p[i],l=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/l,dz=(bz-az)/l;let t=(x-ax)*dx+(z-az)*dz;t=Math.max(0,Math.min(l,t));const px=ax+dx*t,pz=az+dz*t,d=Math.hypot(x-px,z-pz);if(d<bd){bd=d;best={x:px,z:pz,dx,dz}}}return best};
  const pS=(p,x,z)=>{let best=null,bd=4;for(let i=1;i<p.pt.length;i++){const[ax,az]=p.pt[i-1],[bx,bz]=p.pt[i],l=p.L[i]-p.L[i-1],dx=(bx-ax)/l,dz=(bz-az)/l;let t=(x-ax)*dx+(z-az)*dz;t=Math.max(0,Math.min(l,t));const d=Math.hypot(x-ax-dx*t,z-az-dz*t);if(d<bd){bd=d;best=p.L[i-1]+t}}return best};
@@ -638,20 +691,20 @@ const PBIKE=(()=>{const g=new T.Group(),bx=(w,h,d,c,x,y,z)=>box(w,h,d,c,x,y,z,g)
 const CAR={k:'car',g:PCAR,x:8,z:37.7,h:0,v:0,st:0,max:25,acc:6.5,rev:-6,wb:2.6,icon:'🚗'},BIKE={k:'bike',g:PBIKE,x:4.5,z:26,h:-Math.PI/2,v:0,st:0,max:19,acc:7.5,rev:-3,wb:1.4,icon:'🏍️'},VEHS=[CAR,BIKE];
 function okW(x,z){if(!OUT)return ok(x,z);const a=Math.abs(x);
  if(z<19.9&&z>14&&a<1.3)return true;if(z>=19.9&&z<31.3&&a<8.8)return true;if(a<2.2&&z>=31.3&&z<33)return true;return walkOK(x,z)}
-function vehOK(V,x,z){const a=Math.abs(x),car=V.k=='car',m=car?.95:.45;
+function vehOK(V,x,z){const a=Math.abs(x),car=V.k=='car',m=V.m||(car?.95:.45);
  if(!car){if(a<8.2&&z>20.3&&z<31.3)return true;if(a<2.1&&z>=31.3&&z<33.2)return true}
  if((a<14.8+m&&z>-11.3-m&&z<19.6+m)||(a<9+m&&z>=19.6&&z<31.8+m)||!inPoly(x,z))return false;
- if(!car)return !inHouse(x,z,m);const fx=Math.cos(V.h)*1.45,fz=-Math.sin(V.h)*1.45;return !inHouse(x,z,m)&&!inHouse(x+fx,z+fz,m)&&!inHouse(x-fx,z-fz,m)}
+ if(!car)return !inHouse(x,z,m);const fx=Math.cos(V.h)*(V.fo||1.45),fz=-Math.sin(V.h)*(V.fo||1.45);return !inHouse(x,z,m)&&!inHouse(x+fx,z+fz,m)&&!inHouse(x-fx,z-fz,m)}
 addEventListener('deviceorientation',e=>{if(e.beta!=null&&e.gamma!=null)ORI={b:e.beta,g:e.gamma}});
 function oriRaw(){let a=(screen.orientation&&screen.orientation.angle)!=null?screen.orientation.angle:(window.orientation||0);a=((a%360)+360)%360;
  return a==90?-ORI.b:a==270?ORI.b:a==180?ORI.g:-ORI.g}
-function nearVeh(){let b=null,d=3.4;VEHS.forEach(V=>{const q=Math.hypot(P.position.x-V.x,P.position.z-V.z);if(q<d){d=q;b=V}});return b}
+function nearVeh(){let b=null,d=1e9;VEHS.forEach(V=>{const q=Math.hypot(P.position.x-V.x,P.position.z-V.z);if(q<3.4+(V.nr||0)&&q<d){d=q;b=V}});return b}
 const vLab=V=>V.icon+'<br>'+L('बैठें','Ride');
 function enterCar(V){try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}
  CUR=V;DRIVE=true;P.visible=V.k=='bike';V.v=0;V.st=0;ST0=null;GAS=BRK=0;$('joy').style.display='none';$('aimB').style.display='none';$('gasB').style.display=$('brkB').style.display='block';
  $('carB').innerHTML='🚶<br>'+L('उतरें','Exit');msg(L('फ़ोन दाएँ-बाएँ झुकाकर मोड़िए • रेस / ब्रेक दबाइए','Tilt the phone left/right to steer • hold RACE / BRAKE'))}
 function exitCar(){const V=CUR;DRIVE=false;CUR=null;GAS=BRK=0;if(!V)return;V.v=0;if(V.k=='bike')V.g.rotation.x=0;OUT=true;
- const c=Math.cos(V.h),s=Math.sin(V.h),lx=-s,lz=-c,r=V.k=='car'?2.3:1.2;let p=[V.x+lx*r,V.z+lz*r];
+ const c=Math.cos(V.h),s=Math.sin(V.h),lx=-s,lz=-c,r=V.er||(V.k=='car'?2.3:1.2);let p=[V.x+lx*r,V.z+lz*r];
  for(const[a,b]of[[lx*r,lz*r],[-lx*r,-lz*r],[c*3.2,-s*3.2],[-c*3.2,s*3.2],[lx*r*1.8,lz*r*1.8],[-lx*r*1.8,-lz*r*1.8]])if(okW(V.x+a,V.z+b)){p=[V.x+a,V.z+b];break}
  P.position.set(p[0],3.12,p[1]);P.rotation.set(0,P.rotation.y,0);P.visible=true;cy=Math.atan2(-c,s);
  if(touch)$('joy').style.display='block';$('aimB').style.display='block';$('gasB').style.display=$('brkB').style.display='none'}
@@ -672,7 +725,7 @@ function driveFrame(dt){const V=CUR,g=GAS||keys.KeyW||keys.ArrowUp,b=BRK||keys.K
  if(V.k=='bike'){V.g.rotation.x=-V.st*Math.min(1,Math.abs(V.v)/8)*.35;
   P.position.set(V.x-fx*.2,G+.12,V.z-fz*.2);P.rotation.set(0,Math.atan2(fx,fz),0);P.lL.rotation.x=P.lR.rotation.x=-1.25;P.aL.rotation.x=P.aR.rotation.x=-1.05}
  else P.position.set(V.x,3.12,V.z);
- const D=V.k=='car'?7.5:5.5,H=V.k=='car'?3.3:2.6;cam.position.lerp(tmpV.set(V.x-fx*D,G+H,V.z-fz*D),Math.min(1,dt*4));cam.lookAt(V.x+fx*4,G+1.1,V.z+fz*4);
+ const D=V.cd||(V.k=='car'?7.5:5.5),H=V.ch||(V.k=='car'?3.3:2.6);cam.position.lerp(tmpV.set(V.x-fx*D,G+H,V.z-fz*D),Math.min(1,dt*4));cam.lookAt(V.x+fx*4,G+1.1,V.z+fz*4);
  if(SHAKE>.003){cam.position.x+=(Math.random()-.5)*SHAKE;cam.position.y+=(Math.random()-.5)*SHAKE;cam.position.z+=(Math.random()-.5)*SHAKE;SHAKE*=Math.pow(.015,dt)}}
 // ---- pedestrians on the footpaths
 const RP=RD.map(r=>{const Lc=[0];for(let i=1;i<r.p.length;i++)Lc.push(Lc[i-1]+Math.hypot(r.p[i][0]-r.p[i-1][0],r.p[i][1]-r.p[i-1][1]));return{pt:r.p,L:Lc,len:Lc[Lc.length-1],hw:r.w/2}});
@@ -736,6 +789,209 @@ function crashFX(x,z,pw){const n=Math.min(24,8+Math.round(pw*1.4));let k=0;
 function fxUpdate(dt,t){for(const s of SPK){if(s.life<=0)continue;s.life-=dt;s.vy-=14*dt;s.m.position.x+=s.vx*dt;s.m.position.y=Math.max(G+.04,s.m.position.y+s.vy*dt);s.m.position.z+=s.vz*dt;if(s.life<=0)s.m.visible=false}
  for(const s of SMK){if(s.life<=0)continue;s.life-=dt;const k=1-s.life/s.max;s.m.scale.setScalar(.4+k*1.8);s.m.position.y+=dt*.9;s.m.material.opacity=.6*(1-k);if(s.life<=0)s.m.visible=false}
  for(const V of VEHS){if(V.jolt>.002){V.jolt*=Math.pow(.03,dt);V.g.rotation.z=Math.sin(t*48)*V.jolt}else if(V.g.rotation.z)V.g.rotation.z=0}}
+// ================= TOWN: चाय स्टॉल (मेन रोड) + रेस्टोरेंट (अंदर जा सकते हैं) + कॉइन से खरीदारी + चलती गाड़ी रोककर छीनना =================
+const TOWN=(function(){
+ const TW={open:false,S:null,ctx:null,bEnd:0,bMul:1,bub:null,busy:false,toastEnd:0};
+ const LM={},lm=c=>LM[c]||(LM[c]=new T.MeshLambertMaterial({color:c}));
+ const bx=(g,w,h,d,c,x,y,z)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),c&&c.isMaterial?c:lm(c));m.position.set(x,y,z);g.add(m);return m};
+ const cyl=(g,rt,rb,h,c,x,y,z,sg)=>{const m=new T.Mesh(new T.CylinderGeometry(rt,rb,h,sg||10),c&&c.isMaterial?c:lm(c));m.position.set(x,y,z);g.add(m);return m};
+ const BMc=c=>new T.MeshBasicMaterial({color:c});
+ const glassM=new T.MeshLambertMaterial({color:0x9fd6ff,transparent:true,opacity:.3,depthWrite:false});
+ const cnv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+ const brd=(g,t,w,h,bg,fg,fs,x,y,z,ry)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),tex(t,Math.round(w*110),Math.round(h*110),bg,fg,fs));m.position.set(x,y,z);m.rotation.y=ry||0;g.add(m);return m};
+ function menuBoard(g,title,items,w,h,bg,ac,x,y,z,ry){
+  const W=Math.round(w*140),H=Math.round(h*140),c=cnv(W,H),k=c.getContext('2d');
+  k.fillStyle=bg;k.fillRect(0,0,W,H);k.strokeStyle=ac;k.lineWidth=5;k.strokeRect(4,4,W-8,H-8);
+  k.fillStyle=ac;k.font='bold '+Math.round(H*.15)+'px sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText(title,W/2,H*.11);
+  const n=items.length,cols=n>4?2:1,rows=Math.ceil(n/cols),fs=Math.round(H*(cols==2?.095:.11)),top=H*.22,rh=(H*.74)/rows;
+  k.font='bold '+fs+'px sans-serif';
+  items.forEach((it,i)=>{const cc=Math.floor(i/rows),rr=i%rows,x0=W*(cols==2?.05+cc*.49:.06),x1=W*(cols==2?.46+cc*.49:.94),yy=top+rr*rh+rh/2;
+   k.textAlign='left';k.fillStyle='#fff';k.fillText(it[1],x0,yy);k.textAlign='right';k.fillStyle=ac;k.fillText(it[3]+'🪙',x1,yy)});
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));m.position.set(x,y,z);m.rotation.y=ry||0;g.add(m);return m}
+ // ---------- data ----------
+ const TEA_MENU=[['☕','चाय','Tea',3],['🌿','अदरक चाय','Ginger tea',4],['🍵','मसाला चाय','Masala chai',5],['☕','कॉफ़ी','Coffee',6],['🧊','कोल्ड कॉफ़ी','Cold coffee',8]];
+ const TEA=[{n:['शर्मा टी स्टॉल','Sharma Tea Stall'],c:'#d33a2c'},{n:['हाईवे कड़क चाय','Highway Kadak Chai'],c:'#2a6fd1'},{n:['कोटा चाय अड्डा','Kota Chai Adda'],c:'#e69b1a'},{n:['गुप्ता टी पॉइंट','Gupta Tea Point'],c:'#2e9b57'},{n:['मुस्कान चाय कैफ़े','Muskaan Chai Cafe'],c:'#8e44ad'}];
+ const REST=[
+  {n:['राजस्थानी ढाबा','Rajasthani Dhaba'],c:'#8a3b12',ac:'#ffd27a',w:0xf0d9b5,f:['#ead6ae','#c19a5b'],menu:[['🍛','दाल-बाटी-चूरमा','Dal Baati Churma',12],['🍚','राजमा चावल','Rajma Chawal',10],['🫓','तंदूरी रोटी','Tandoori Roti',3],['🥛','छाछ','Buttermilk',3],['🍮','गुलाब जामुन','Gulab Jamun',5],['🥗','सलाद','Salad',3]]},
+  {n:['कोटा कचौरी भंडार','Kota Kachori Bhandar'],c:'#a8620f',ac:'#fff0a8',w:0xf6e7c1,f:['#f1e1b8','#d4a95a'],menu:[['🥟','प्याज़ कचौरी','Pyaaz Kachori',4],['🥙','मूंग दाल कचौरी','Moong Dal Kachori',4],['🔺','समोसा','Samosa',3],['🍥','जलेबी','Jalebi',5],['🥛','लस्सी','Lassi',5],['🍩','मालपुआ','Malpua',6]]},
+  {n:['दक्षिण डोसा हाउस','Dakshin Dosa House'],c:'#1f6b4a',ac:'#c9ffd9',w:0xdff2e4,f:['#e6f1ea','#9ccbb0'],menu:[['🥞','मसाला डोसा','Masala Dosa',10],['🍥','इडली सांभर','Idli Sambar',8],['🥣','वड़ा सांभर','Vada Sambar',7],['🍕','उत्तपम','Uttapam',9],['🥥','नारियल पानी','Coconut water',4],['☕','फ़िल्टर कॉफ़ी','Filter coffee',5]]},
+  {n:['पंजाबी तड़का','Punjabi Tadka'],c:'#8a1f2d',ac:'#ffd0d6',w:0xf3d6d6,f:['#efd9d9','#c98a8a'],menu:[['🍲','पनीर बटर मसाला','Paneer Butter Masala',14],['🥔','आलू पराठा','Aloo Paratha',8],['🍛','छोले भटूरे','Chole Bhature',10],['🥘','दाल मखनी','Dal Makhani',11],['🫓','बटर नान','Butter Naan',3],['🥛','लस्सी','Lassi',5]]},
+  {n:['पिज़्ज़ा एंड बर्गर कैफ़े','Pizza & Burger Cafe'],c:'#c0392b',ac:'#fff3b0',w:0xf4e4cf,f:['#f0e2cc','#c2824a'],menu:[['🍕','पिज़्ज़ा','Pizza',15],['🍔','बर्गर','Burger',9],['🍟','फ़्राइज़','Fries',6],['🥪','सैंडविच','Sandwich',8],['🥤','कोल्ड ड्रिंक','Cold drink',4],['🍦','आइसक्रीम','Ice cream',5]]},
+  {n:['शाही बिरयानी हाउस','Shahi Biryani House'],c:'#5b2d8a',ac:'#e6d0ff',w:0xe6dcf2,f:['#e9e1f2','#a98ccb'],menu:[['🍚','वेज बिरयानी','Veg Biryani',12],['🧀','पनीर टिक्का','Paneer Tikka',11],['🍛','पुलाव','Pulao',9],['🥣','रायता','Raita',3],['🍮','खीर','Kheer',5],['🍵','कुल्हड़ चाय','Kulhad chai',3]]}];
+ // ---------- geometry helpers (world <-> local; buildings are rotated in 90° steps) ----------
+ const rotP=(S,lx,lz)=>{const c=Math.round(Math.cos(S.th)),s=Math.round(Math.sin(S.th));return[S.cx+lx*c+lz*s,S.cz-lx*s+lz*c]};
+ const wrect=(S,x0,x1,z0,z1,e)=>{e=e||0;const a=rotP(S,x0-e,z0-e),b=rotP(S,x1+e,z1+e);return[Math.min(a[0],b[0]),Math.max(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[1],b[1])]};
+ const BLD=TSITES;
+ const seat=(g,x,z,ry,col)=>{const c=new T.Group();c.position.set(x,0,z);c.rotation.y=ry;g.add(c);bx(c,.42,.06,.42,col,0,.44,0);bx(c,.42,.5,.05,col,0,.72,-.19);bx(c,.07,.42,.07,0x3a3a3a,0,.21,0);return c};
+ const nobody=c=>c;
+ const SK=[0xc99a73,0xa8744f,0xe0b08a,0x8d5a3b,0xd6a27a];
+ function npc(g,o,x,y,z,ry){const p=person(o);p.traverse(m=>{m.castShadow=false});p.position.set(x,y,z);p.rotation.y=ry||0;g.add(p);return p}
+ // ---------- tea stall ----------
+ function buildTea(S){const d=TEA[S.i%TEA.length],g=new T.Group();S.g=g;S.name=d.n;S.menu=TEA_MENU;g.position.set(S.cx,G,S.cz);g.rotation.y=S.th;sc.add(g);
+  const stripe=new T.CanvasTexture((()=>{const c=cnv(64,64),k=c.getContext('2d');k.fillStyle='#fff';k.fillRect(0,0,64,64);k.fillStyle=d.c;for(let i=0;i<4;i++)k.fillRect(i*16,0,8,64);return c})());
+  stripe.wrapS=stripe.wrapT=T.RepeatWrapping;stripe.repeat.set(3,1);const rm=new T.MeshLambertMaterial({map:stripe});
+  bx(g,5.6,.05,3.8,0xb9ae98,0,.03,0);
+  [[-2.6,-1.75],[2.6,-1.75],[-2.6,1.75],[2.6,1.75]].forEach(([x,z])=>bx(g,.12,2.5,.12,0x5b3d26,x,1.25,z));
+  const roof=bx(g,6.3,.1,4.6,rm,0,2.58,.1);roof.rotation.x=.06;bx(g,6.3,.28,.06,rm,0,2.42,2.42);
+  bx(g,5.6,2.3,.12,0xe4d8bd,0,1.15,-1.8);bx(g,.12,2.3,3.6,0xe4d8bd,-2.74,1.15,0);
+  // counter + items
+  bx(g,3.65,1.0,.7,0x8a5a34,-.925,.5,1.2);bx(g,3.75,.06,.82,0xc9a46a,-.925,1.03,1.2);
+  for(let i=0;i<5;i++)cyl(g,.045,.04,.1,i%2?0xd9a441:0xf2d9a0,-2.4+i*.28,1.11,1.05,8);
+  cyl(g,.1,.1,.42,0xc9ced3,-.75,1.27,1.25);cyl(g,.1,.1,.42,0xc9ced3,-.5,1.27,1.25);cyl(g,.14,.14,.3,0xe8e0cf,.35,1.21,1.2);cyl(g,.15,.15,.05,0xb23a3a,.35,1.38,1.2);
+  // stove, pot, kettle, shelves, fridge
+  bx(g,.9,.75,.6,0x2b2b2b,-1.9,.375,-1.3);cyl(g,.3,.26,.32,0xaeb4ba,-1.9,.91,-1.3,14);cyl(g,.22,.22,.3,0xc9ced3,-.8,.9,-1.4,12);bx(g,.9,.75,.6,0x2b2b2b,-.8,.375,-1.4);bx(g,.1,.1,.34,0xc9ced3,-.58,.98,-1.4);
+  [1.3,1.8].forEach(y=>bx(g,2.0,.05,.3,0x6b4a2b,-1.6,y,-1.62));
+  for(let i=0;i<8;i++)cyl(g,.09,.09,.22,[0xd9822b,0x2e8b57,0xc0392b,0xe6c229][i%4],-2.4+(i%4)*.5,(i<4?1.3:1.8)+.14,-1.62,8);
+  bx(g,.8,1.3,.7,0xc0392b,2.2,.65,-1.35);bx(g,.64,.9,.04,glassM,2.2,.75,-.98);
+  menuBoard(g,L('मेन्यू','MENU'),TEA_MENU.map(m=>[m[0],lang=='hi'?m[1]:m[2],m[2],m[3]]),2.0,1.0,'#3b2314','#ffd27a',.6,1.55,-1.73,0);
+  // signboard
+  bx(g,4.8,.9,.08,0x3a1a0e,0,2.95,2.4);brd(g,'☕ '+d.n[0]+' ☕\nCHAI • COFFEE',4.6,.8,d.c,'#fff4cf',34,0,2.95,2.45,0);
+  [-1.8,0,1.8].forEach(x=>{const b=new T.Mesh(new T.SphereGeometry(.07,8,6),BMc(0xfff0b0));b.position.set(x,2.45,0);g.add(b)});
+  // vendor
+  S.npc=npc(g,{shirt:0xf3efe6,pants:0x6b6b6b,skin:SK[S.i%SK.length],cap:0xf3efe6,hs:'short',name:L('चाय वाला','Chai wala')},-.6,0,.15,0);
+  S.bk=[wrect(S,-2.8,2.8,-1.88,-1.72),wrect(S,-2.8,-2.68,-1.9,1.9),wrect(S,-2.75,.9,.85,1.55),wrect(S,1.75,2.65,-1.75,-.95)];
+  S.ar=wrect(S,-2.8,2.8,-1.9,1.9,.5);S.mid=[S.cx,S.cz]}
+ // ---------- restaurant ----------
+ function buildRest(S){const d=REST[S.i%REST.length],g=new T.Group();S.g=g;S.name=d.n;S.menu=d.menu;g.position.set(S.cx,G,S.cz);g.rotation.y=S.th;sc.add(g);
+  const wc=d.w,W=10.6,D=8.4;
+  const ft=new T.CanvasTexture((()=>{const c=cnv(128,128),k=c.getContext('2d');k.fillStyle=d.f[0];k.fillRect(0,0,128,128);k.fillStyle=d.f[1];k.fillRect(0,0,64,64);k.fillRect(64,64,64,64);return c})());
+  ft.wrapS=ft.wrapT=T.RepeatWrapping;ft.repeat.set(W/1.6,D/1.6);bx(g,W-.1,.06,D-.1,new T.MeshLambertMaterial({map:ft}),0,.03,0);
+  // walls: back, left, right solid with glass bands; front with door gap
+  bx(g,W,3.4,.25,wc,0,1.7,-4.0);
+  [-5.1,5.1].forEach(x=>{bx(g,.25,.9,D,wc,x,.45,0);bx(g,.25,1.7,D,glassM,x,1.75,0);bx(g,.25,.8,D,wc,x,3.0,0)});
+  [-3.25,3.25].forEach(x=>{bx(g,3.9,.9,.25,wc,x,.45,4.0);bx(g,3.9,1.7,.25,glassM,x,1.75,4.0)});
+  bx(g,W,.8,.25,wc,0,3.0,4.0);[-1.3,1.3].forEach(x=>bx(g,.12,2.6,.3,0x2b2b2b,x,1.3,4.0));bx(g,2.2,.03,1.2,0x7a1f1f,0,.03,4.9);
+  bx(g,W+.4,.22,D+.4,0xd8d2c4,0,3.52,0);
+  [[-3.2,-1.5],[3.2,-1.5],[-3.2,1.8],[3.2,1.8]].forEach(([x,z])=>bx(g,1.4,.05,.28,BMc(0xfff1c8),x,3.38,z));
+  // sign above the roof
+  bx(g,7.4,1.1,.18,0x20242c,0,4.2,3.95);brd(g,d.n[0]+'\n'+d.n[1],7.2,1.0,d.c,d.ac,40,0,4.2,4.06,0);
+  [-1,1].forEach(s=>bx(g,.16,1.3,.16,0x20242c,s*3.3,4.15,3.9));
+  // inner group (hidden when far)
+  const inn=new T.Group();g.add(inn);S.inn=inn;
+  // kitchen counter + cash desk + menu
+  bx(inn,6.6,1.0,.9,0x7a5232,-.9,.5,-3.0);bx(inn,6.7,.07,1.0,0xd9c9a8,-.9,1.03,-3.0);bx(inn,1.8,1.0,.8,0x5b3d26,3.9,.5,-3.15);bx(inn,1.9,.07,.9,0xd9c9a8,3.9,1.03,-3.15);
+  for(let i=0;i<3;i++)cyl(inn,.17,.17,.03,0xffffff,-3.0+i*.5,1.08,-2.9,12);cyl(inn,.3,.28,.3,0xaeb4ba,-.6,1.2,-3.05,14);cyl(inn,.14,.14,.12,0xc9ced3,3.7,1.12,-3.15,10);
+  menuBoard(inn,L('मेन्यू','MENU')+' • '+d.n[0],d.menu.map(m=>[m[0],lang=='hi'?m[1]:m[2],m[2],m[3]]),4.8,1.7,'#16301f',d.ac,-1.2,2.45,-3.86,0);
+  // tables + chairs
+  const TB=[[-3.6,-.4],[0,-.4],[3.6,-.4],[-3.6,2.0],[3.6,2.0]],chairC=[0x8a5a34,0x6b3a1f],bk=[wrect(S,-5.3,5.3,-4.15,-3.85),wrect(S,-5.25,-4.95,-4.15,4.15),wrect(S,4.95,5.25,-4.15,4.15),wrect(S,-5.25,-1.3,3.85,4.15),wrect(S,1.3,5.25,3.85,4.15),wrect(S,-4.25,2.4,-3.5,-2.5),wrect(S,3.0,4.8,-3.6,-2.7)];
+  TB.forEach(([x,z],i)=>{bx(inn,1.1,.07,1.1,0xb98b5a,x,.78,z);cyl(inn,.07,.07,.75,0x3a3a3a,x,.4,z,8);cyl(inn,.3,.3,.04,0x3a3a3a,x,.03,z,10);
+   cyl(inn,.15,.15,.025,0xffffff,x-.2,.83,z-.15,12);cyl(inn,.15,.15,.025,0xffffff,x+.2,.83,z+.15,12);cyl(inn,.05,.05,.12,0xd9a441,x,.88,z,8);
+   seat(inn,x,z-.9,0,chairC[i%2]);seat(inn,x,z+.9,Math.PI,chairC[(i+1)%2]);bk.push(wrect(S,x-.56,x+.56,z-.56,z+.56))});
+  // guests (seated) + cook + waiter
+  const guestC=[[0x2f6bd1,0x222226],[0xd23a2e,0x2f4f86],[0xf2c230,0x222226]];
+  [[0,0],[2,0],[4,1]].forEach(([ti,side],k)=>{const[x,z]=TB[ti],gc=guestC[k%3],sd=side?1:-1;
+   const p=npc(inn,{shirt:gc[0],pants:gc[1],skin:SK[(S.i+k)%SK.length],hair:0x151515,sit:1},x,-.36,z+sd*.9,side?Math.PI:0);p.userData.seated=1;(S.guests=S.guests||[]).push(p)});
+  S.cook=npc(inn,{shirt:0xffffff,pants:0x333333,skin:SK[S.i%SK.length],cap:0xffffff,name:L('रसोइया','Cook')},-1.3,0,-3.7,0);
+  S.waiter=npc(inn,{shirt:0x7a1f2d,pants:0x1f2430,skin:SK[(S.i+2)%SK.length],hair:0x151515,name:L('वेटर','Waiter')},1.8,0,-1.6,0);
+  // décor: plants + posters
+  [[-4.6,3.4],[4.6,3.4]].forEach(([x,z])=>{cyl(inn,.22,.17,.4,0x8a4b2a,x,.2,z,10);const f=new T.Mesh(new T.SphereGeometry(.38,10,8),lm(0x2f7a35));f.position.set(x,.75,z);inn.add(f)});
+  brd(inn,d.n[1]+'\n'+L('स्वाद अपनों का','Taste of home'),2.4,.9,d.c,d.ac,28,4.95,2.0,-1.0,-Math.PI/2);brd(inn,'OPEN\n'+L('खुला है','Open'),1.2,.7,'#1f6b3a','#fff',30,-4.95,2.0,1.0,Math.PI/2);
+  S.bk=bk;S.ar=wrect(S,-5.3,5.3,-4.2,4.2,.5);S.ib=wrect(S,-4.95,4.95,-3.85,3.85);S.door=rotP(S,0,5.2);S.mid=[S.cx,S.cz]}
+ BLD.forEach(S=>{try{S.k=='tea'?buildTea(S):buildRest(S)}catch(e){console.warn('town build',e)}});
+ // minimap markers
+ try{const g=mmOff.getContext('2d'),X=x=>(x-MMX0)*MMS,Z=z=>(z-MMZ0)*MMS;g.textAlign='center';g.textBaseline='middle';g.font='22px sans-serif';BLD.forEach(S=>{g.fillStyle='#ffffffcc';g.beginPath();g.arc(X(S.cx),Z(S.cz),11,0,7);g.fill();g.fillStyle='#000';g.fillText(S.k=='tea'?'☕':'🍽️',X(S.cx),Z(S.cz)+1)})}catch(e){}
+ // ---------- player collision: walk into stalls / restaurants (walls + furniture block, doors & gaps are open) ----------
+ const _walkOK=walkOK;
+ walkOK=function(x,z){for(const S of BLD){if(!S.ar)continue;const a=S.ar;if(x>a[0]&&x<a[1]&&z>a[2]&&z<a[3]){for(const r of S.bk)if(x>r[0]-.28&&x<r[1]+.28&&z>r[2]-.28&&z<r[3]+.28)return false;return inPoly(x,z)}}return _walkOK(x,z)};
+ function insideRest(x,z){for(const S of BLD){if(S.k!='rest'||!S.ib)continue;const b=S.ib;if(x>b[0]-.1&&x<b[1]+.1&&z>b[2]-.1&&z<b[3]+.1)return S}return null}
+ // ---------- shop UI ----------
+ const $s=$('twShop'),tT=$('twT'),tC=$('twC'),tL=$('twList'),tN=$('twN'),toastEl=$('twToast');
+ const note=(t,ok)=>{tN.textContent=t||'';tN.style.color=ok?'#8bf0a0':'#ff8a80'};
+ function toast(t,ms){toastEl.textContent=t;toastEl.style.display='block';TW.toastEnd=performance.now()+(ms||3200)}
+ function renderList(){const S=TW.S;tT.textContent=(S.k=='tea'?'☕ ':'🍽️ ')+L(S.name[0],S.name[1]);tC.textContent='🪙 '+(COINS==null?'—':COINS);tL.innerHTML='';
+  S.menu.forEach(it=>{const d=document.createElement('div');d.className='twI';d.innerHTML='<span class="e">'+it[0]+'</span><b>'+L(it[1],it[2])+'</b><i>'+it[3]+' 🪙</i>';const b=document.createElement('button');b.textContent=L('लें','Buy');b.onclick=()=>buy(S,it);d.appendChild(b);tL.appendChild(d)})}
+ function openShop(S){if(TW.open)return;TW.open=true;TW.S=S;note('');renderList();$s.classList.add('on');$('actB').style.display='none'}
+ function closeShop(){TW.open=false;TW.S=null;$s.classList.remove('on')}
+ $('twX').onclick=closeShop;$s.addEventListener('pointerdown',e=>{if(e.target===$s)closeShop()});
+ const _setCoins=setCoins;setCoins=function(v){_setCoins(v);try{if(TW.open)tC.textContent='🪙 '+(v==null?'—':v)}catch(e){}};
+ async function pay(n){
+  if(!FS||COINS==null){note(L('कॉइन बैलेंस लोड नहीं हुआ — इंटरनेट/लॉगिन जाँचिए','Coin balance not loaded — check internet / login'));return false}
+  if(COINS<n){note(L('कॉइन कम हैं — '+n+' 🪙 चाहिए','Not enough coins — you need '+n+' 🪙'));return false}
+  try{const ok=await FS.runTransaction(async tx=>{const r=wref(MEID),d=await tx.get(r),c=d.exists?(d.data().coins||0):0;if(c<n)return false;tx.set(r,{coins:c-n},{merge:true});return true});
+   if(!ok){note(L('कॉइन कम हैं','Not enough coins'));return false}
+   setCoins(Math.max(0,COINS-n));return true}
+  catch(e){note(L('भुगतान नहीं हो पाया — इंटरनेट जाँचिए','Payment failed — check your internet'));return false}}
+ async function buy(S,it){if(TW.busy)return;TW.busy=true;note(L('भुगतान हो रहा है…','Paying…'),1);
+  const ok=await pay(it[3]);TW.busy=false;if(!ok)return;
+  note(L('✓ '+it[1]+' मिल गया! −'+it[3]+' 🪙','✓ Got '+it[2]+'! −'+it[3]+' 🪙'),1);consume(S,it)}
+ function consume(S,it){const hot=S.k=='tea';TW.bMul=hot?1.25:1.15;TW.bEnd=performance.now()+(hot?30000:45000);
+  toast(it[0]+' '+(hot?L(it[1]+' पी ली! ⚡ तेज़ चाल '+30+'s',it[2]+' — sipped! ⚡ speed boost 30s'):L(it[1]+' खा लिया! 😋 ⚡ तेज़ चाल 45s',it[2]+' — eaten! 😋 ⚡ speed boost 45s')),3800);
+  bubble(it[0]);fx(hot?'sip':'eat')}
+ function bubble(e){try{if(TW.bub)P.remove(TW.bub.s);const c=cnv(128,128),k=c.getContext('2d');k.font='84px sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText(e,64,70);
+  const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));s.scale.set(.9,.9,1);s.position.y=2.55;P.add(s);TW.bub={s,end:performance.now()+3800}}catch(x){}}
+ function fx(kind){if(!SND)return;try{const a=ac();if(a.state=='suspended')a.resume();const t0=a.currentTime,sr=a.sampleRate;
+  const tone=(f,st,du,vol,ty)=>{const o=a.createOscillator(),g=a.createGain();o.type=ty||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+st);g.gain.exponentialRampToValueAtTime(vol,t0+st+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+st+du);o.connect(g);g.connect(a.destination);o.start(t0+st);o.stop(t0+st+du+.02)};
+  tone(1320,0,.16,.1,'square');tone(1760,.09,.2,.1,'square');
+  const n=Math.floor(sr*.6),b=a.createBuffer(1,n,sr),c=b.getChannelData(0);
+  for(let i=0;i<n;i++){const t=i/sr;let v=0;if(kind=='eat'){[.3,.46,.62].forEach(s=>{const u=t-s;if(u>0&&u<.1)v+=(Math.random()*2-1)*Math.exp(-u*45)});v*=.35}else{[.3,.5].forEach(s=>{const u=t-s;if(u>0&&u<.2)v+=Math.sin(u*2*Math.PI*(260+u*900))*Math.exp(-u*14)});v*=.18}c[i]=v}
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=2400;g.gain.value=.9;s.connect(f);f.connect(g);g.connect(a.destination);s.start(t0)}catch(e){}}
+ // ---------- snatching vehicles ----------
+ const SPEC={car:{k:'car',max:24,acc:6.5,rev:-6,wb:2.6,icon:'🚗',nm:['यह कार','This car']},
+  auto:{k:'car',max:15,acc:5,rev:-4,wb:2.0,icon:'🛺',nm:['यह ऑटो','This auto'],fo:1.1,m:.9,cd:6.5,ch:3},
+  truck:{k:'car',max:18,acc:3.8,rev:-4,wb:5.6,icon:'🚚',nm:['यह ट्रक','This truck'],fo:3.2,m:1.4,cd:12,ch:4.6,nr:3},
+  bus:{k:'car',max:17,acc:3.4,rev:-4,wb:6,icon:'🚌',nm:['यह बस','This bus'],fo:3.7,m:1.4,cd:13,ch:4.9,nr:4},
+  bike:{k:'bike',max:19,acc:7.5,rev:-3,wb:1.4,icon:'🏍️',nm:['यह बाइक','This bike']}};
+ const bodyD=v=>Math.hypot(v.g.position.x-P.position.x,v.g.position.z-P.position.z)-(v.hl||1.5);
+ function trafficTarget(){let b=null,bd=12;for(const v of TRAFFIC){const d=bodyD(v);if(d<bd&&inPoly(v.g.position.x,v.g.position.z)){bd=d;b=v}}return b}
+ const DRV=[],STOLEN=[];
+ function stopVeh(v){v.hold=Math.max(v.hold||0,12);toast(L('✋ ड्राइवर ने गाड़ी रोक दी — पास जाकर "छीनो" दबाइए','✋ Driver stopped — get close and tap Snatch'),3200)}
+ function steal(v){const i=TRAFFIC.indexOf(v);if(i<0)return;
+  if(bodyD(v)>4.6){toast(L('थोड़ा और पास जाइए','Get a bit closer'),1800);return}
+  TRAFFIC.splice(i,1);const kind=v.g.kind||'car',sp=SPEC[kind]||SPEC.car,p=v.g.position;
+  v.g.rotation.z=0;if(v.g.rider)v.g.rider.forEach(m=>m.visible=false);
+  const V=Object.assign({g:v.g,x:p.x,z:p.z,h:v.g.rotation.y,v:0,st:0,hl:v.hl,r:v.r,jolt:0,stolen:1},sp);
+  VEHS.push(V);STOLEN.push(V);
+  // the angry driver jumps out
+  try{const c=Math.cos(V.h),s=Math.sin(V.h),lx=-s,lz=-c,off=(v.r||1)+1.1;
+   const dr=person({shirt:[0xd23a2e,0x2f6bd1,0x2e8b57,0xf2c230][STOLEN.length%4],pants:0x222226,skin:SK[STOLEN.length%5],hair:0x151515,name:'😡 '+L('अरे!','Hey!')});
+   dr.traverse(m=>{m.castShadow=false});dr.position.set(V.x+lx*off,G+.03,V.z+lz*off);dr.rotation.y=Math.atan2(lx,lz);sc.add(dr);DRV.push({g:dr,vx:lx,vz:lz,end:performance.now()+7000})}catch(e){}
+  // keep traffic alive: a fresh vehicle of the same kind appears far away after a while
+  const home={f:v.f,p:v.p,dir:v.dir,off:v.off,sp:v.sp};
+  setTimeout(()=>{try{if(!home.f)return;const g=home.f();sc.add(g);let s0=0;for(let k=0;k<12;k++){s0=Math.random()*home.p.len;const q=pathAt(home.p,s0);if(Math.hypot(q.x-P.position.x,q.z-P.position.z)>90)break}
+   const nv={g,f:home.f,p:home.p,dir:home.dir,off:home.off,sp:home.sp,s:s0};Object.assign(nv,vDims(g),{hold:0,jolt:0});TRAFFIC.push(nv)}catch(e){}},14000);
+  while(STOLEN.length>5){const o=STOLEN.find(q=>q!==CUR);if(!o)break;STOLEN.splice(STOLEN.indexOf(o),1);const k=VEHS.indexOf(o);if(k>=0)VEHS.splice(k,1);sc.remove(o.g)}
+  closeShop();enterCar(V);
+  toast(L('😎 '+sp.nm[0]+' छीन ली! ड्राइवर चिल्लाया: "अरे मेरी गाड़ी!"','😎 '+sp.nm[1]+' snatched! The driver yelled: "Hey, my vehicle!"'),3600)}
+ // ---------- the one context button (☕ / 🍽️ / ✋ / 😠) ----------
+ function ctxNow(){if(!started||aim>=0||DRIVE||!OUT)return null;const px=P.position.x,pz=P.position.z;
+  for(const S of BLD){if(!S.mid)continue;
+   if(S.k=='tea'){if(Math.hypot(px-S.cx,pz-S.cz)<4.4)return{k:'shop',S}}
+   else{const b=S.ib;if(b&&px>b[0]-.4&&px<b[1]+.4&&pz>b[2]-.4&&pz<b[3]+.4)return{k:'shop',S};if(S.door&&Math.hypot(px-S.door[0],pz-S.door[1])<3.2)return{k:'shop',S}}}
+  const v=trafficTarget();if(v){const d=bodyD(v);return{k:(v.hold>0&&(v.cur||0)<2)?'steal':'stop',v,d}}
+  return null}
+ function act(){const c=TW.ctx;if(!c||TW.open)return;if(c.k=='shop')openShop(c.S);else if(c.k=='steal')steal(c.v);else stopVeh(c.v)}
+ $('actB').onclick=act;
+ addEventListener('keydown',e=>{if(e.code=='KeyT'&&started&&!(e.target&&e.target.tagName=='INPUT'))act()});
+ // ---------- per-frame ----------
+ function update(dt,t){try{
+  const now=performance.now(),px=P.position.x,pz=P.position.z;
+  // buildings: hide when far, animate when near
+  for(const S of BLD){if(!S.g)continue;const d=Math.hypot(px-S.cx,pz-S.cz);S.g.visible=d<140;if(d>=140)continue;
+   if(S.inn)S.inn.visible=d<42;
+   if(d<40){if(S.k=='tea'&&S.npc){S.npc.aR.rotation.x=-1.0+Math.sin(t*2.2+S.i)*.35;S.npc.aL.rotation.x=-.4+Math.sin(t*1.6)*.1}
+    else if(S.k=='rest'&&S.waiter){const u=(t*.22+S.i*.6)%2,zz=u<1?-1.6+u*4.4:2.8-(u-1)*4.4,w=Math.sin(t*7);S.waiter.position.z=zz;S.waiter.rotation.y=u<1?0:Math.PI;S.waiter.lL.rotation.x=w*.6;S.waiter.lR.rotation.x=-w*.6;S.waiter.aL.rotation.x=-w*.3;
+     if(S.cook){S.cook.aR.rotation.x=-.9+Math.sin(t*3+S.i)*.4;S.cook.aL.rotation.x=-.6+Math.sin(t*2.4)*.2}}}}
+  // stolen-vehicle housekeeping: abandoned ones vanish after a while so they never jam the road
+  for(let i=STOLEN.length-1;i>=0;i--){const V=STOLEN[i];if(V===CUR){V.left=0;continue}if(!V.left)V.left=now;
+   if(now-V.left>50000&&Math.hypot(V.x-px,V.z-pz)>35){STOLEN.splice(i,1);const k=VEHS.indexOf(V);if(k>=0)VEHS.splice(k,1);sc.remove(V.g)}}
+  for(let i=DRV.length-1;i>=0;i--){const q=DRV[i];if(now>q.end){sc.remove(q.g);DRV.splice(i,1);continue}q.g.position.x+=q.vx*1.3*dt;q.g.position.z+=q.vz*1.3*dt;const w=Math.sin(t*8+i);q.g.lL.rotation.x=w*.6;q.g.lR.rotation.x=-w*.6;q.g.aL.rotation.x=-2.4+Math.sin(t*10)*.3;q.g.aR.rotation.x=-2.4-Math.sin(t*10)*.3}
+  if(TW.bub){const k=(TW.bub.end-now)/3800;if(k<=0){P.remove(TW.bub.s);TW.bub=null}else{TW.bub.s.position.y=2.55+Math.sin(t*4)*.05;TW.bub.s.material.opacity=Math.min(1,k*4)}}
+  if(toastEl.style.display=='block'&&now>TW.toastEnd)toastEl.style.display='none';
+  // boost HUD
+  if(now<TW.bEnd&&started&&aim<0)$('hud').innerHTML+='<br><span style="color:#ffd27a">⚡ '+L('तेज़ चाल ','Speed boost ')+Math.ceil((TW.bEnd-now)/1000)+'s</span>';
+  // context button
+  const c=ctxNow();TW.ctx=c;const b=$('actB');
+  if(TW.open){if(!(c&&c.k=='shop'&&c.S===TW.S))closeShop();b.style.display='none';return}
+  if(!c){b.style.display='none';return}
+  b.style.display='block';
+  const lab2=c.k=='shop'?(c.S.k=='tea'?'☕<br>'+L('चाय','Chai'):'🍽️<br>'+L('खाना','Food')):c.k=='steal'?'😠<br>'+L('छीनो','Snatch'):'✋<br>'+L('रोको','Stop');
+  if(b.dataset.l!=lab2){b.dataset.l=lab2;b.innerHTML=lab2}
+  if(!$('msg').textContent)msg(c.k=='shop'?(c.S.k=='tea'?L(c.S.name[0]+' — ☕ बटन / T दबाइए चाय-कॉफ़ी के लिए',c.S.name[1]+' — tap ☕ / T for tea & coffee'):L(c.S.name[0]+' — 🍽️ बटन / T दबाइए, खाना ऑर्डर करें',c.S.name[1]+' — tap 🍽️ / T to order food')):c.k=='steal'?L('गाड़ी रुकी है — 😠 छीनो दबाइए','Vehicle stopped — tap 😠 Snatch'):L('चलती गाड़ी रुकवाने के लिए ✋ रोको दबाइए','Tap ✋ Stop to flag down the moving vehicle'))
+ }catch(e){}}
+ function camFix(){try{if(!started||aim>=0||DRIVE)return;const S=insideRest(P.position.x,P.position.z);if(!S)return;const b=S.ib,m=.4;
+  cam.position.x=Math.max(b[0]+m,Math.min(b[1]-m,cam.position.x));cam.position.z=Math.max(b[2]+m,Math.min(b[3]-m,cam.position.z));cam.position.y=Math.max(G+1.5,Math.min(G+3.0,cam.position.y))}catch(e){}}
+ return{update,cam:camFix,spd:()=>performance.now()<TW.bEnd?TW.bMul:1,SPEC,TW}
+})();
 let last=performance.now(),t=0;
 function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1e3);last=n;t+=dt;trafficUpdate(dt);
  let mv=0;
@@ -744,7 +1000,7 @@ function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1e3)
   if(keys.KeyQ)cy+=dt*2;if(keys.KeyE)cy-=dt*2;
   const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}
   const vx=-Math.sin(cy)*iy+Math.cos(cy)*ix,vz=-Math.cos(cy)*iy-Math.sin(cy)*ix;
-  if(l>.05){mv=1;const nx=P.position.x+vx*3.2*dt,nz=P.position.z+vz*3.2*dt;
+  if(l>.05){mv=1;const sp0=3.2*TOWN.spd(),nx=P.position.x+vx*sp0*dt,nz=P.position.z+vz*sp0*dt;
    if(okW(nx,P.position.z))P.position.x=nx;if(okW(P.position.x,nz))P.position.z=nz;
    if(OUT&&P.position.z<19.85&&Math.abs(P.position.x)<1.4)OUT=false;else if(!OUT&&P.position.z>19.9)OUT=true;
    let da=Math.atan2(vx,vz)-P.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));P.rotation.y+=da*Math.min(1,dt*12)}
@@ -754,15 +1010,15 @@ function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1e3)
   if(OUT&&!(Math.abs(P.position.x)<9.3&&P.position.z<32.2)){if(cam.position.y<G+1)cam.position.y=G+1}
   else if(P.position.z<7.4){cam.position.z=Math.min(cam.position.z,7.5);cam.position.x=Math.max(-14.2,Math.min(14.2,cam.position.x));cam.position.y=Math.min(cam.position.y,3.2)}
   else{const ins=P.position.z<19.3,wd=P.position.z>19.6?9:P.position.z>14.2?1.3:2.2;cam.position.x=Math.max(-wd,Math.min(wd,cam.position.x));if(ins)cam.position.z=Math.min(cam.position.z,19.2);if(ins)cam.position.y=P.position.y+(P.position.z>14.2?1.5:2.2)}
-  cam.lookAt(P.position.x,P.position.y+1.2,P.position.z);
-  const l2=nearLane(),nc=OUT&&nearVeh();msg(l2>=0?L('लेन ','Lane ')+(l2+1)+(l2<2?' (EST)':'')+L(' खाली है — AIM / F दबाएँ',' is free — press AIM / F'):nc?(nc.k=='car'?L('आपकी कार','Your car'):L('आपकी बाइक','Your bike'))+L(' — '+nc.icon+' बैठें दबाइए',' — tap '+nc.icon+' Ride'):(P.position.z>8&&P.position.z<32.5&&Math.abs(P.position.x)<9.5?L('सीढ़ियाँ उतरकर अंदर जाइए ⬇','Go down the stairs ⬇'):''))}
+  TOWN.cam();cam.lookAt(P.position.x,P.position.y+1.2,P.position.z);
+  const l2=nearLane(),nc=OUT&&nearVeh();msg(l2>=0?L('लेन ','Lane ')+(l2+1)+(l2<2?' (EST)':'')+L(' खाली है — AIM / F दबाएँ',' is free — press AIM / F'):nc?(nc.nm?L(nc.nm[0],nc.nm[1]):nc.k=='car'?L('आपकी कार','Your car'):L('आपकी बाइक','Your bike'))+L(' — '+nc.icon+' बैठें दबाइए',' — tap '+nc.icon+' Ride'):(P.position.z>8&&P.position.z<32.5&&Math.abs(P.position.x)<9.5?L('सीढ़ियाँ उतरकर अंदर जाइए ⬇','Go down the stairs ⬇'):''))}
  else if(aim>=0){cam.position.set(LX(aim),1.5,1.4);cam.lookAt(LX(aim),1.35,-10.5);drawSight(t)}
  if(started&&t>ns){ns=t+1+Math.random();const q=npcs[Math.floor(Math.random()*npcs.length)];q.rc=1;snd(q.position.x)}
  npcs.forEach(p=>{const r=Math.max(0,p.rc||0);p.rc=r-dt*6;p.aR.rotation.x=(p.rifle?-1.3:-1.5)+Math.sin(t*1.2+p.ph)*.02+r*.07;p.rotation.y=Math.PI+Math.sin(t*.8+p.ph)*.025;p.position.z=.95+r*.03;if(p.rifle)p.aL.rotation.x=-1+r*.05});
  coach.position.x=5+Math.sin(t*.25)*4;coach.rotation.y=Math.cos(t*.25)>0?Math.PI/2:-Math.PI/2;coach.lL.rotation.x=Math.sin(t*5)*.5;coach.lR.rotation.x=-Math.sin(t*5)*.5;
  {const nv=!DRIVE&&OUT&&nearVeh();$('carB').style.display=started&&aim<0&&(DRIVE||nv)?'block':'none';if(nv&&$('carB').dataset.k!=nv.k){$('carB').dataset.k=nv.k;$('carB').innerHTML=vLab(nv)}if(DRIVE)$('carB').dataset.k=''}if(started)pedUpdate(dt,t);fxUpdate(dt,t);$('aimB').style.display=started&&!DRIVE&&(aim>=0||nearLane()>=0)?'block':'none';$('mm').style.display=started&&aim<0&&OUT?'block':'none';if(started&&aim<0&&OUT)drawMM();
  $('hud').innerHTML=aim>=0&&(st==1||st>=3&&st<=6)?hudT():aim>=0?`<b>${L('लेन ','Lane ')}${aim+1}${aim<2?' • EST':''}</b>`:DRIVE?`<b>${CUR.icon} ${Math.round(Math.abs(CUR.v)*3.6)} km/h</b>`:'<b>SHOTARENA</b>';
- R.render(sc,cam)}
+ TOWN.update(dt,t);R.render(sc,cam)}
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 
 // ---- sign-in, home page, certificates & rank (data saved on this device)
@@ -957,7 +1213,7 @@ function renderHome(){const U=users(),u=U[ME];if(!u)return;renderMode();applyTab
  $('sets').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{SND=b.dataset.s=='1';saveSet();renderHome()});
  $('sets').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{TILT=b.dataset.t;saveSet();renderHome()});refWire();
  $('t_h').textContent=L('📖 कैसे खेलें','📖 How to play');
- $('how').innerHTML=[L('खाली लेन (1, 5, 9, 12) के पास जाकर AIM (F) दबाइए','Walk to an empty lane (1, 5, 9, 12) and press AIM (F)'),L('40 या 60 शॉट का मैच चुनिए','Choose a 40 or 60-shot match'),L('पिस्टल: फ्रंट पोस्ट को खाँचे में बीच में और ऊपर से बराबर रखिए','Pistol: keep the front post centred in the notch and flush on top'),L('गोले का निचला किनारा साइट के ऊपर रखिए, फिर FIRE (Space)','Rest the bull on top of the sights, then FIRE (Space)'),L('हर शॉट के बाद: नीचे रखें → लोड → उठाएँ','After every shot: Lower → Load → Raise'),L('जितनी बढ़िया साइट अलाइनमेंट, उतना बढ़िया स्कोर','Better sight alignment = better score')].map(x=>`<li>${x}</li>`).join('');
+ $('how').innerHTML=[L('खाली लेन (1, 5, 9, 12) के पास जाकर AIM (F) दबाइए','Walk to an empty lane (1, 5, 9, 12) and press AIM (F)'),L('40 या 60 शॉट का मैच चुनिए','Choose a 40 or 60-shot match'),L('पिस्टल: फ्रंट पोस्ट को खाँचे में बीच में और ऊपर से बराबर रखिए','Pistol: keep the front post centred in the notch and flush on top'),L('गोले का निचला किनारा साइट के ऊपर रखिए, फिर FIRE (Space)','Rest the bull on top of the sights, then FIRE (Space)'),L('हर शॉट के बाद: नीचे रखें → लोड → उठाएँ','After every shot: Lower → Load → Raise'),L('जितनी बढ़िया साइट अलाइनमेंट, उतना बढ़िया स्कोर','Better sight alignment = better score'),L('बाहर: मेन रोड के ☕ चाय स्टॉल और 🍽️ रेस्टोरेंट में जाइए — कॉइन देकर चाय / कॉफ़ी / खाना लीजिए (T)','Outside: visit the ☕ tea stalls on the main road and 🍽️ restaurants — pay coins for tea / coffee / food (T)'),L('किसी भी चलती गाड़ी के पास ✋ रोको → 😠 छीनो दबाइए और उसे चलाइए','Near any moving vehicle: tap ✋ Stop → 😠 Snatch, then drive it')].map(x=>`<li>${x}</li>`).join('');
  const tips=[L('साँस छोड़ते हुए हल्के से ट्रिगर दबाइए।','Squeeze the trigger gently as you breathe out.'),L('फ्रंट साइट पर फ़ोकस रखिए, निशाना थोड़ा धुँधला रहेगा — यही सही है।','Focus on the front sight; a slightly blurry target is correct.'),L('दोनों तरफ़ की खाली जगह बराबर हो — हरा ✓ दिखे तब फ़ायर कीजिए।','Equal gaps on both sides — fire when you see the green ✓.'),L('लगातार अभ्यास से रैंक ऊपर जाती है।','Steady practice moves you up the ranks.')];
  $('tip').innerHTML='💡 <b>'+L('आज की टिप','Tip of the day')+':</b> '+tips[new Date().getDate()%tips.length];homeExtras()}
 function showCert(i){const u=users()[ME],m=u.matches[i];if(!m)return;const g=grade(m);
